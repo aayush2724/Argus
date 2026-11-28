@@ -1150,20 +1150,34 @@ proves daemon startup and its API checks; it does not prove container behavior.
 
 ### Image and execution prerequisites
 
-Before the later container-test approval, select a minimal trusted image that
-has `/bin/sh`, `id`, `cat`, and (for route inspection) `ip`. Pin it by immutable
-image digest and obtain a Docker-format image archive through a separately
-reviewed trusted source. Verify the archive SHA-256 and image digest before the
-test. Make that archive available as a root-owned, read-only single-file input
-to the transient service, bound read-only to `/tmp/argus-fixture.tar` and its
-sidecar checksum file to `/tmp/argus-fixture.tar.sha256`. These targets are
-inside the service's private capped `/tmp`; check that systemd creates them
-without an SELinux denial before starting the daemon. Keep the archive below a
-reviewed size bound so the imported image fits the 1 GiB private data budget.
-Do not use `docker pull`, a build, a mutable tag, an existing host Docker image
-store, or any registry/API access during the test. If the image and archive
-provenance/checksum are unavailable, stop before daemon startup. Archive
-staging itself requires approval; no image is staged by this plan.
+Fixture acquisition is a **manual prerequisite**. This review has no verified
+registry metadata, image digest, config ID, or archive SHA-256. Do not use a
+mutable tag as the test identity and do not fill these values from memory.
+An operator on a connected staging machine must select the Docker Official Image for BusyBox
+(`docker.io/library/busybox`), verify its publisher and select an explicit platform, resolve its immutable
+platform manifest digest from registry metadata, and have a second operator
+independently confirm that digest. Record the publisher, platform, digest,
+registry evidence, acquisition tool/version, and UTC time. Download by the
+immutable reference and export that exact image to Docker archive format
+without building. Inspect the archive metadata and record its image config ID.
+
+Compute the archive SHA-256 on the staging machine and record the full
+`sha256sum` output in a transfer manifest. After controlled offline transfer,
+an independent operator must recompute the archive SHA-256 on Fedora and
+compare it with the manifest. Registry digest verification establishes image
+identity; the separately computed archive checksum detects transfer changes.
+Record both results and archive size. Before staging, inspect the archive on
+Fedora and require exactly one image matching the reviewed config ID and
+an archive size below 100 MiB. Review the config for no declared volumes or
+healthcheck and confirm the selected BusyBox build supports all probe applets
+and flags, including `ip link show` and IPv6 routes. Until the publisher, platform manifest digest, config ID, and archive checksum have
+been verified and recorded, stop before staging or service startup. Stage the
+archive and checksum root-owned, mode `0444`, as read-only systemd inputs at
+`/tmp/argus-fixture.tar` and `/tmp/argus-fixture.tar.sha256` in the private
+service `/tmp`. The staged checksum file must contain exactly the SHA-256,
+two spaces, and `/tmp/argus-fixture.tar` followed by a newline. Confirm SELinux has no AVC denial for those paths. Never use
+`docker pull`, a build, a host Docker image store, or registry access during
+the test. Staging and test execution need separate approval.
 
 The fresh unit should retain all currently reviewed supervisor settings:
 UID/GID 957, private network and mount namespaces, `IPAddressDeny=any`, masked
@@ -1176,100 +1190,205 @@ container cgroups appear available.
 
 ### Planned test procedure (inside the transient service payload)
 
-The approved implementation should use the private socket explicitly and
-fail if the socket path is missing or resolves elsewhere. The only image
-operation is loading the checksum-verified local archive:
+The wrapper inserts this payload after the existing empty-daemon identity and
+zero-inventory checks, before its normal daemon shutdown. It passes only the
+reviewed config ID and archive SHA-256 into the service. The reviewed publisher,
+platform and manifest digest are host-side prerequisites.
 
 ```sh
-export DOCKER_HOST=unix:///var/tmp/argus-empty/runtime/docker.sock
-export DOCKER_CONFIG=/var/tmp/argus-empty/client
-image_ref='argus-fixture:local'
-expected_image_id='sha256:FIXED_CONFIG_DIGEST'
-test -S /var/tmp/argus-empty/runtime/docker.sock
-test ! -S /run/docker.sock
-test ! -S /run/containerd/containerd.sock
+# BEGIN ARGUS CONTAINER PAYLOAD
+set -Eeuo pipefail
+stage=offline-container
+unset DOCKER_CONTEXT DOCKER_HOST DOCKER_API_VERSION
+readonly private_socket=/var/tmp/argus-empty/runtime/docker.sock
+readonly docker_endpoint=unix://$private_socket
+test "$socket" = "$private_socket"
+test ! -e "$DOCKER_CONFIG/config.json"
+socket_identity=$(stat -c '%d:%i %u:%g %a' "$private_socket")
+private_docker() {
+  local resolved current
+  [ -S "$private_socket" ] && [ ! -L "$private_socket" ] || return 1
+  resolved=$(readlink -f "$private_socket") || return 1
+  current=$(stat -c '%d:%i %u:%g %a' "$private_socket") || return 1
+  [ "$resolved" = "$private_socket" ] && [ "$current" = "$socket_identity" ] || return 1
+  timeout --kill-after=2s 45s /usr/bin/docker --host "$docker_endpoint" "$@"
+}
+cid=
+cleanup_container() {
+  local status=$?
+  trap - EXIT
+  trap '' INT TERM
+  if [[ $cid =~ ^[0-9a-f]{64}$ ]]; then
+    if ! private_docker container rm --force "$cid" >/dev/null; then
+      printf '%s\n' 'Exact-ID cleanup failed. systemd will terminate the service.' >&2
+      if [ "$status" -eq 0 ]; then status=1; fi
+    fi
+  fi
+  exit "$status"
+}
+trap cleanup_container EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+: "${expected_image_id:?verified archive config ID is required}"
+: "${expected_archive_sha256:?independently verified archive SHA-256 is required}"
+[[ $expected_image_id =~ ^sha256:[0-9a-f]{64}$ ]]
+[[ $expected_archive_sha256 =~ ^[0-9a-f]{64}$ ]]
+cgroup_driver=$(private_docker info --format '{{.CgroupDriver}}')
+test "$cgroup_driver" = none
+test "$(stat -f -c %T /sys/fs/cgroup)" = cgroup2fs
 image_archive=/tmp/argus-fixture.tar
-sha256sum --check /tmp/argus-fixture.tar.sha256
-docker load --input "$image_archive"
-test "$(docker image inspect --format '{{.Id}}' "$image_ref")" = "$expected_image_id"
+for input in "$image_archive" "$image_archive.sha256"; do
+  test -f "$input"
+  test ! -L "$input"
+  test "$(stat -c '%u:%g %a' "$input")" = '0:0 444'
+  mount_options=$(findmnt -n -o VFS-OPTIONS --mountpoint "$input")
+  [[ ,$mount_options, == *,ro,* ]]
+done
+printf '%s  %s\n' "$expected_archive_sha256" "$image_archive" |
+  cmp -s - "$image_archive.sha256"
+printf '%s  %s\n' "$expected_archive_sha256" "$image_archive" |
+  sha256sum --check --strict
+private_docker image load --input "$image_archive"
+image_ids=$(private_docker image ls --all --no-trunc --quiet | sort -u)
+test "$image_ids" = "$expected_image_id"
+private_docker image inspect "$expected_image_id" > "$base/image.json"
+python3 - "$base/image.json" "$expected_image_id" <<'ARGUS_IMAGE_INSPECT'
+import json
+import sys
 
-cid=$(docker create --pull=never --name argus-m0-isolation \
+with open(sys.argv[1]) as stream:
+    [image] = json.load(stream)
+assert image["Id"] == sys.argv[2]
+assert not image["Config"].get("Volumes")
+assert not image["Config"].get("Healthcheck")
+ARGUS_IMAGE_INSPECT
+
+cid=$(private_docker container create --pull=never --name argus-m0-isolation \
   --network none --read-only --cap-drop ALL \
   --security-opt no-new-privileges \
   --tmpfs /tmp:rw,noexec,nosuid,size=8m \
-  "$image_ref" /bin/sh -c '
+  --entrypoint /bin/sh --user 0:0 "$expected_image_id" -c '
     set -eu
     test "$(id -u)" = 0
     test ! -S /run/docker.sock
     test ! -S /var/run/docker.sock
-    test -w /tmp
-    ! touch /root/argus-read-only-probe
-    ip -o link show
-    test "$(ip -o link show | wc -l)" -eq 1
-    test -z "$(ip -4 route show default)"
-    test -z "$(ip -6 route show default)"
+    test "$(id -g)" = 0
+    touch /tmp/argus-write-probe
+    awk "\$5 == \"/tmp\" && \$6 ~ /(^|,)rw(,|$)/ &&
+      \$6 ~ /(^|,)noexec(,|$)/ && \$6 ~ /(^|,)nosuid(,|$)/ &&
+      / - tmpfs / {good=1} END {exit !good}" /proc/self/mountinfo
+    awk "\$5 == \"/\" && \$6 ~ /(^|,)ro(,|$)/ {good=1} END {exit !good}" /proc/self/mountinfo
+    links=$(ip link show)
+    printf "%s\n" "$links" | awk -F": " "/^[0-9]+: / {
+      if (\$2 ~ /^lo(@[^:]+)?$/) lo++; else other++
+    } END {exit !(lo == 1 && other == 0)}"
+    ipv4_default=$(ip -4 route show default)
+    ipv6_default=$(ip -6 route show default)
+    test -z "$ipv4_default"
+    test -z "$ipv6_default"
+    printf "%s\n" ARGUS_CONTAINER_PROBE_PASSED
     sleep 20
   ')
-docker start "$cid" >/dev/null
-cleanup_container() {
-  status=$?
-  if [ -n "${cid:-}" ] && docker inspect "$cid" >/dev/null 2>&1; then
-    docker rm --force "$cid" >/dev/null || printf 'cleanup by exact ID failed: %s\n' "$cid" >&2
-  fi
-  return "$status"
-}
-trap cleanup_container EXIT
-pid=$(docker inspect --format '{{.State.Pid}}' "$cid")
-test "$pid" -gt 1
-test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$cid")" = none
-test "$(docker inspect --format '{{.HostConfig.Privileged}}' "$cid")" = false
-test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$cid")" = true
-docker inspect "$cid" > "$base/inspect.json"
-python3 - "$base/inspect.json" <<'ARGUS_INSPECT'
-import json, sys
-obj = json.load(open(sys.argv[1]))[0]
+[[ $cid =~ ^[0-9a-f]{64}$ ]]
+private_docker container start "$cid" >/dev/null
+private_docker container inspect "$cid" > "$base/inspect.json"
+pid=$(python3 - "$base/inspect.json" "$cid" "$expected_image_id" <<'ARGUS_INSPECT'
+import json
+import sys
+
+with open(sys.argv[1]) as stream:
+    [obj] = json.load(stream)
+assert obj["Id"] == sys.argv[2]
+assert obj["Image"] == sys.argv[3]
+assert obj["State"]["Running"]
+pid = obj["State"]["Pid"]
+assert isinstance(pid, int) and pid > 1
 host = obj["HostConfig"]
-assert not host["Binds"], host["Binds"]
+assert host["NetworkMode"] == "none"
+assert not host["Binds"]
+assert not host.get("Mounts")
 assert not host["Privileged"]
 assert host["ReadonlyRootfs"]
-assert "ALL" in host["CapDrop"], host["CapDrop"]
-assert any("no-new-privileges" in opt for opt in host["SecurityOpt"]), host["SecurityOpt"]
-mounts = obj["Mounts"]
-assert len(mounts) == 1 and mounts[0]["Type"] == "tmpfs" and mounts[0]["Destination"] == "/tmp" and mounts[0]["RW"], mounts
-assert not host.get("PortBindings"), host.get("PortBindings")
-print("PASS: inspect confirms no host mounts, privileged mode, capabilities, or published ports")
+assert host["CapDrop"] == ["ALL"] and not host.get("CapAdd")
+assert host["SecurityOpt"] in (["no-new-privileges"], ["no-new-privileges=true"])
+assert not host.get("PortBindings") and not host["PublishAllPorts"]
+assert not host.get("VolumesFrom")
+assert set(host["Tmpfs"]) == {"/tmp"}
+assert set(host["Tmpfs"]["/tmp"].split(",")) == {"rw", "noexec", "nosuid", "size=8m"}
+mounts = obj["Mounts"] or []
+assert len(mounts) <= 1
+for mount in mounts:
+    assert mount["Type"] == "tmpfs" and mount["Destination"] == "/tmp"
+    assert mount["RW"] and not mount.get("Source")
+print(pid)
 ARGUS_INSPECT
+)
 grep -qx "$pid" /sys/fs/cgroup/system.slice/argus-sastbench-empty.service/cgroup.procs
-test "$(awk '/^Uid:/ {print $3}' "/proc/$pid/status")" -ne 0
-test "$(awk '/^Gid:/ {print $3}' "/proc/$pid/status")" -ne 0
-awk '($2 == 957 && $3 == 1) || ($2 >= 589824 && $2+$3 <= 655360) {next} {bad=1} END {exit bad}' "/proc/$pid/uid_map"
-awk '($2 == 957 && $3 == 1) || ($2 >= 589824 && $2+$3 <= 655360) {next} {bad=1} END {exit bad}' "/proc/$pid/gid_map"
-test "$(readlink "/proc/$pid/ns/net")" != "$ARGUS_HOST_NETNS"
-test "$(readlink "/proc/$pid/ns/net")" != "$ARGUS_OUTER_NETNS"
-test "$(readlink "/proc/$pid/ns/mnt")" != "$ARGUS_HOST_MNTNS"
-test "$(readlink "/proc/$pid/ns/mnt")" != "$ARGUS_SERVICE_MNTNS"
+test "$(awk '/^Uid:/ {print $3}' "/proc/$pid/status")" -eq 957
+test "$(awk '/^Gid:/ {print $3}' "/proc/$pid/status")" -eq 957
+# Read from the outer service, which shares the host user namespace.
+test "$(readlink /proc/self/ns/user)" = "$ARGUS_HOST_USERNS"
+for map in uid_map gid_map; do
+  awk '
+    NF != 3 || $0 !~ /^[[:space:]0-9]+$/ || $3 < 1 {exit 1}
+    $1 == 0 && $2 == 957 && $3 == 1 {root++; next}
+    $1 > 0 && $2 >= 589824 && $2 + $3 <= 655360 {next}
+    {exit 1}
+    END {if (root != 1) exit 1}
+  ' "/proc/$pid/$map"
+done
+container_netns=$(readlink "/proc/$pid/ns/net")
+container_mntns=$(readlink "/proc/$pid/ns/mnt")
+test "$container_netns" != "$ARGUS_HOST_NETNS"
+test "$container_netns" != "$ARGUS_OUTER_NETNS"
+test "$container_netns" != "net:[$inner]"
+test "$container_mntns" != "$ARGUS_HOST_MNTNS"
+test "$container_mntns" != "$ARGUS_SERVICE_MNTNS"
 test "$(cat /sys/fs/cgroup/system.slice/argus-sastbench-empty.service/cpu.max)" = '100000 100000'
 test "$(cat /sys/fs/cgroup/system.slice/argus-sastbench-empty.service/memory.max)" = 2147483648
 test "$(cat /sys/fs/cgroup/system.slice/argus-sastbench-empty.service/memory.swap.max)" = 0
 test "$(cat /sys/fs/cgroup/system.slice/argus-sastbench-empty.service/pids.max)" = 256
-docker logs "$cid"
-exit_code=$(docker wait "$cid")
+pid_cgroup=$(cat "/proc/$pid/cgroup")
+test "$pid_cgroup" = '0::/system.slice/argus-sastbench-empty.service'
+exit_code=$(private_docker container wait "$cid")
 test "$exit_code" = 0
-docker rm "$cid" >/dev/null
+container_logs=$(private_docker container logs "$cid")
+printf '%s\n' "$container_logs"
+grep -Fxq ARGUS_CONTAINER_PROBE_PASSED <<< "$container_logs"
+private_docker container rm "$cid" >/dev/null
 cid=
-trap - EXIT
+remaining=$(private_docker container ls --all --quiet)
+test -z "$remaining"
+image_ids=$(private_docker image ls --all --no-trunc --quiet | sort -u)
+test "$image_ids" = "$expected_image_id"
+trap - EXIT INT TERM
+# END ARGUS CONTAINER PAYLOAD
 ```
 
-The run command is a reviewed template, not a command to execute now. Before
-implementation, validate all options and the exact inspect formatting against
-the pinned Engine CLI. Add the two archive files with
-`BindReadOnlyPaths=/verified/source/fixture.tar:/tmp/argus-fixture.tar` and
-the equivalent checksum-file bind. Resolve the fixed local image tag and
-expected config digest from the verified archive before the run. The `Mounts`
-inspect assertion must be parsed structurally rather than compared to a JSON
-string if the pinned Engine emits a different stable field order; its required
-meaning is exactly one `/tmp` tmpfs and no host path. The container command
-must finish within its 20-second sleep and must not create listeners.
+The private CLI uses a literal Unix endpoint, an empty configuration directory
+and a socket identity check before every call. The privileged host wrapper owns
+unit termination and journaling. The container payload can remove only the
+validated full container ID. If creation fails before it returns an ID or the
+socket disappears, the wrapper and PID 1 handle whole-unit teardown.
+
+Static review uses the installed CLI 29.10.1 help, the
+[Docker create reference](https://docs.docker.com/reference/cli/docker/container/create/),
+the [Docker inspect reference](https://docs.docker.com/reference/cli/docker/container/inspect/)
+and the [Engine API v1.57 schema](https://docs.docker.com/reference/api/engine/version/v1.57/).
+Legacy `--tmpfs` is represented by `HostConfig.Tmpfs`. The top-level `Mounts`
+check allows the legacy tmpfs to be absent from that list and rejects every
+entry other than the expected writable tmpfs. The fixed container entrypoint
+and user override image defaults. Creation uses the verified config ID and
+`--pull=never`.
+
+The host wrapper passes the host user namespace identity and the outer service
+verifies it before interpreting the maps as host IDs. Container UID/GID 0 is
+expected to map to host 957:957. Additional map entries must lie entirely
+inside the reviewed subordinate range. PID ownership, mapping contents,
+namespace visibility, live PID membership and effective service limits require
+runtime confirmation. With `CgroupDriver=none`, the expected cgroup v2 record
+is the single unified hierarchy entry for the service. The measurements cover
+inherited service limits.
 
 The previous daemon reported that rootless per-container cgroups were
 unavailable. Therefore the procedure intentionally does not request
@@ -1283,15 +1402,16 @@ requires them. Avoid deliberately exhausting memory, PIDs, CPU, or storage.
 While the container is alive, the supervising payload should inspect only
 this container through the private API and its exact returned PID. Verify:
 
-1. `docker inspect` identifies the exact pinned image/config digest, `NetworkMode=none`,
+1. `docker inspect` identifies the image config ID matching the independently
+   verified immutable registry reference, `NetworkMode=none`,
    `ReadonlyRootfs=true`, `Privileged=false`, all capabilities dropped,
    `no-new-privileges`, no host `Binds`/`Mounts`, and only the test `/tmp`
    tmpfs. Confirm its namespace configuration has no host network mode.
 2. The container's host PID exists, has no host-root effective UID/GID, and
-   belongs to `/system.slice/argus-sastbench-empty.service`. Read its
+   belongs exactly to `/system.slice/argus-sastbench-empty.service`. Read its
    `/proc/<pid>/uid_map` and `gid_map`; verify container root maps only to the
-   Argus/rootless user or its allocated subordinate range, never host UID/GID
-   0. Verify its network and mount namespaces differ from both host and outer
+   Argus/rootless user 957, with any additional entries restricted to its
+   allocated subordinate range. Verify its network and mount namespaces differ from both host and outer
    service namespaces. Within the container, `ip` reports loopback only and no default
    route. The cgroup path exposes the parent's expected CPU, memory, swap and
    PID limits (`100000 100000`, `2147483648`, `0`, `256`).
@@ -1306,16 +1426,208 @@ this container through the private API and its exact returned PID. Verify:
 4. SELinux remains `Enforcing`; retain and inspect AVC records if any. An AVC
    denial is a test failure. Do not alter labels or policy to make the test pass.
 5. Remove only the exact container ID returned by this run (`docker rm --force
-   "$cid"` if still present), then verify that the private daemon has no
-   containers except none, and that the one expected imported image is the
-   only image. Do not run prune, Compose down, broad name/label deletion, or
+   "$cid"` if still present), then verify an empty container inventory and exactly one image matching the
+   reviewed config ID. Do not run prune, Compose down, broad name/label deletion, or
    cleanup against any other endpoint. Let systemd terminate the daemon and
    destroy its transient storage; verify no Argus process, socket, mount,
    namespace pin, cgroup, or scratch directory remains and compare existing
    Docker/containerd socket metadata and host forwarding with the pre-run
    snapshot.
 
+### Outer systemd-run wrapper
+
+Use this block only after approval of the exact command and fixture evidence.
+The operator supplies the five `ARGUS_VERIFIED_*` inputs and `ARGUS_STAGED_ARCHIVE` below from the reviewed record and runs from the repository
+root. The fixed unit name is reserved for a single Argus operator during the
+test. The wrapper borrows the previously reviewed empty-daemon payload and
+inserts the isolated container payload immediately before normal daemon
+shutdown. Review the whole assembled payload and use the current document
+version for both extraction and approval.
+
+```sh
+# BEGIN ARGUS CONTAINER WRAPPER
+(
+  set -euo pipefail
+  unit=argus-sastbench-empty.service
+  launcher=/var/lib/argus-sastbench/dockerd-rootless.sh
+  expected=200203633806081a401e60aefdf68a8fa73fc7dc80aa854c52a69d47710a3488
+
+  test "$(id -u argus-sastbench):$(id -g argus-sastbench)" = 957:957
+  test "$(id -G argus-sastbench)" = 957
+  test "$(getenforce)" = Enforcing
+  test -c /dev/net/tun
+  test "$(systemctl show -p LoadState --value "$unit")" = not-found
+  test ! -e /var/tmp/argus-empty && test ! -L /var/tmp/argus-empty || exit 1
+  no_argus_processes() {
+    ps -eo pid=,ruid=,euid=,comm= | awk '
+      function argus(uid) { return uid == 957 || (uid >= 589824 && uid < 655360) }
+      argus($2) || argus($3) { print; bad=1 }
+      END { exit bad+0 }
+    '
+  }
+  no_argus_processes
+  sudo test ! -L "$launcher"
+  test "$(sudo stat -c '%u:%g %a' "$launcher")" = '0:0 555'
+  digest=$(sudo sha256sum "$launcher")
+  test "$(printf '%s\n' "$digest" | cut -d ' ' -f 1)" = "$expected"
+  nss=$(readlink -f /etc/nsswitch.conf)
+  test -f "$nss"
+
+  host_snapshot() {
+    for path in /run/docker.sock /run/containerd/containerd.sock \
+      "$HOME/.docker/desktop/docker.sock"; do
+      if test -S "$path"; then
+        stat -c '%a %u:%g %d:%i %Y %Z %n' "$path" || return
+      elif test ! -e "$path" && test ! -L "$path"; then
+        printf 'absent %s\n' "$path"
+      else
+        return 1
+      fi
+    done
+    stat -c '%a %u:%g %d:%i %Y %Z %n' /etc/hosts /etc/resolv.conf || return
+    sysctl net.ipv4.ip_forward net.ipv6.conf.all.forwarding
+  }
+  : "${ARGUS_VERIFIED_BUSYBOX_PUBLISHER:?verified publisher record is required}"
+  : "${ARGUS_VERIFIED_PLATFORM:?verified platform is required}"
+  [[ ${ARGUS_VERIFIED_PLATFORM} =~ ^linux/[a-z0-9]+(/[a-z0-9]+)?$ ]]
+  [[ ${ARGUS_VERIFIED_MANIFEST_DIGEST:?} =~ ^sha256:[0-9a-f]{64}$ ]]
+  [[ ${ARGUS_VERIFIED_IMAGE_ID:?} =~ ^sha256:[0-9a-f]{64}$ ]]
+  [[ ${ARGUS_VERIFIED_ARCHIVE_SHA256:?} =~ ^[0-9a-f]{64}$ ]]
+  fixture=${ARGUS_STAGED_ARCHIVE:?root-owned staged archive path is required}
+  [[ $fixture =~ ^/[a-zA-Z0-9_./-]+$ ]]
+  for input in "$fixture" "$fixture.sha256"; do
+    test -f "$input"
+    test "$(readlink -f "$input")" = "$input"
+    test "$(stat -c '%u:%g %a' "$input")" = '0:0 444'
+  done
+  size=$(stat -c '%s' "$fixture")
+  test "$size" -gt 0
+  test "$size" -lt 104857600
+  printf '%s  /tmp/argus-fixture.tar\n' "$ARGUS_VERIFIED_ARCHIVE_SHA256" |
+    cmp -s - "$fixture.sha256"
+  printf '%s  %s\n' "$ARGUS_VERIFIED_ARCHIVE_SHA256" "$fixture" |
+    sha256sum --check --strict
+  host_userns=$(readlink /proc/self/ns/user)
+  baseline=$(host_snapshot)
+  printf 'Host baseline:\n%s\n' "$baseline"
+  host_netns=$(readlink /proc/self/ns/net)
+  host_mntns=$(readlink /proc/self/ns/mnt)
+
+  payload=$(python3 - benchmarks/SMOKE.md <<'ARGUS_ASSEMBLE'
+from pathlib import Path
+import sys
+
+lines = Path(sys.argv[1]).read_text().splitlines()
+
+def section(start, end):
+    if lines.count(start) != 1 or lines.count(end) != 1:
+        raise SystemExit(f"Expected exactly one pair of markers: {start}, {end}")
+    first, last = lines.index(start), lines.index(end)
+    if first >= last:
+        raise SystemExit(f"Out-of-order markers: {start}, {end}")
+    return lines[first + 1:last]
+
+daemon = section("  payload=$(cat <<'ARGUS_EMPTY_PAYLOAD'", "ARGUS_EMPTY_PAYLOAD")
+container = section("# BEGIN ARGUS CONTAINER PAYLOAD", "# END ARGUS CONTAINER PAYLOAD")
+if daemon.count("stage=shutdown") != 1 or not container:
+    raise SystemExit("Invalid payload or shutdown marker")
+shutdown = daemon.index("stage=shutdown")
+print("\n".join(daemon[:shutdown] + container + daemon[shutdown:]))
+ARGUS_ASSEMBLE
+)
+  /usr/bin/bash -n <<< "$payload"
+
+  host_inventory() {
+    local after mounts sockets status=0
+    after=$(host_snapshot) && [ "$baseline" = "$after" ] || status=1
+    printf 'Host after test:\n%s\n' "$after"
+    test "$(getenforce)" = Enforcing || status=1
+    test "$(systemctl show -p MainPID --value "$unit")" = 0 || status=1
+    test "$(systemctl show -p ActiveState --value "$unit")" = inactive || status=1
+    test ! -e "/sys/fs/cgroup/system.slice/$unit" || status=1
+    for path in /var/tmp/argus-empty /run/user/957 "/run/systemd/transient/$unit"; do
+      [ ! -e "$path" ] && [ ! -L "$path" ] || status=1
+    done
+    no_argus_processes || status=1
+    mounts=$(findmnt -rn -o TARGET,SOURCE,FSTYPE) || status=1
+    sockets=$(ss -H -xln) || status=1
+    if [[ $mounts == *argus-empty* || $sockets == *argus-empty* ]]; then status=1; fi
+    if [ "$status" -ne 0 ]; then
+      printf '%s\n' 'Host inventory failed. Preserve evidence and stop.' >&2
+    fi
+    return "$status"
+  }
+
+  description="Argus offline container test $(cat /proc/sys/kernel/random/uuid)"
+  finish_run() {
+    local status=$? actual
+    trap - EXIT
+    trap '' INT TERM
+    if [ "$status" -ne 0 ]; then
+      actual=$(systemctl show -p Description --value "$unit") || actual=
+      if [ "$actual" = "$description" ]; then
+        sudo -n systemctl stop "$unit" || status=1
+      fi
+    fi
+    sudo -n journalctl -b -u "$unit" --no-pager -n 200 || status=1
+    host_inventory || status=1
+    exit "$status"
+  }
+
+  sudo -v
+  test "$(systemctl show -p LoadState --value "$unit")" = not-found
+  trap finish_run EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  sudo -n systemd-run --slice=system.slice --unit="$unit" --description="$description" --wait --collect --expand-environment=no \
+    --property=Type=exec --property=User=argus-sastbench \
+    --property=Group=argus-sastbench --property=UMask=0077 \
+    --property=PrivateNetwork=yes --property=PrivateIPC=yes \
+    --property=IPAddressDeny=any --property=MountFlags=private \
+    --property=ProtectHome=yes --property=ProtectSystem=strict \
+    --property=NoNewPrivileges=no \
+    --property='CapabilityBoundingSet=CAP_SETUID CAP_SETGID' \
+    --property=DevicePolicy=closed --property='DeviceAllow=/dev/net/tun rw' \
+    --property='InaccessiblePaths=-/dev/shm -/dev/mqueue -/usr/local -/opt -/srv -/mnt -/media' \
+    --property='TemporaryFileSystem=/etc:rw,size=16M,mode=0755,uid=957,gid=957,nosuid,noexec /var:ro,size=16M /run:rw,size=64M,mode=0755 /tmp:rw,size=64M,mode=1777 /var/tmp:rw,size=1G,mode=1777' \
+    --property="BindReadOnlyPaths=$launcher /etc/passwd /etc/group /etc/subuid /etc/subgid /etc/login.defs /etc/selinux $nss:/etc/nsswitch.conf $fixture:/tmp/argus-fixture.tar $fixture.sha256:/tmp/argus-fixture.tar.sha256" \
+    --property=CPUQuota=100% --property=MemoryMax=2G \
+    --property=MemorySwapMax=0 --property=TasksMax=256 \
+    --property=TimeoutStartSec=5s --property=RuntimeMaxSec=4min50s --property=TimeoutStopSec=5s \
+    --property=TimeoutStopFailureMode=kill \
+    --property=KillMode=control-group --property=Restart=no \
+    --property=LogRateLimitIntervalSec=30s --property=LogRateLimitBurst=100 \
+    /usr/bin/env -i PATH=/usr/bin:/usr/sbin LANG=C.UTF-8 \
+      ARGUS_HOST_NETNS="$host_netns" ARGUS_HOST_MNTNS="$host_mntns" \
+      ARGUS_HOST_USERNS="$host_userns" expected_image_id="$ARGUS_VERIFIED_IMAGE_ID" \
+      expected_archive_sha256="$ARGUS_VERIFIED_ARCHIVE_SHA256" \
+      /usr/bin/bash -c "$payload"
+
+)
+# END ARGUS CONTAINER WRAPPER
+```
+
+On a launch or service failure, the host EXIT trap stops only the unit whose
+description identifies this invocation. The synchronous stop and host
+inventory check inactive state, the cgroup and leftovers. With a foreground
+command, Bash may defer signals until the command exits. PID 1's runtime and
+whole-cgroup stop limits bound the service in that case. A failed stop,
+unavailable state, surviving resource or changed baseline fails the gate.
+Retain the journal and check Fedora's SELinux audit records for the approved
+interval before recording a pass. A successful run must also confirm the
+fixture bind targets mounted read-only and the container probes and cleanup
+completed.
+
 ### Expected result, limitations, and rollback
+
+The static review is complete for approval submission. Before approving a run,
+attach the operator-verified fixture record and review the assembled command
+with the staged paths. Runtime evidence must include mount setup and SELinux
+audit results, UID/GID maps, cgroup membership and limits, container probe
+logs, and the host teardown inventory. In particular, the prior SELinux bind
+target failure under a private tmpfs makes the fixture bind setup a live
+check. If the bind fails, PID 1 must report a failed unit and the host wrapper
+must run its teardown inventory.
 
 Expected: one short-lived non-privileged container runs under UID mappings
 owned by the rootless account/subordinate range, shares the supervisor's hard
