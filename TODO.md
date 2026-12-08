@@ -1,17 +1,18 @@
 # Argus implementation checklist
 
-All milestones are pending. [Revision 4](PLAN.md#4-milestones-and-acceptance-gates) defines dependencies, costs and demo evidence. Record completed acceptance tests, artifacts and measured costs in [PROGRESS.md](PROGRESS.md).
+All milestones are pending. [Revision 5](PLAN.md#4-milestones-and-acceptance-gates) defines dependencies, costs and demo evidence. Record completed acceptance tests, artifacts and measured costs in [PROGRESS.md](PROGRESS.md).
 
 ## M0 · Feasibility and foundation
 
 **P0 · Start here.**
 
-- [ ] Pin SastBench and smoke-test the official evaluator with a bundled agent on about five findings.
+- [ ] Verify the single offline container isolation gate on the current runtime, then smoke-test the pinned official SastBench evaluator with a bundled agent on about five findings.
 - [ ] Generate a one-month recent slice and record prerequisites, provenance and checksums.
 - [ ] Verify repository/commit grouping, payload parity, single-commit export and network isolation for analyzer tools.
 - [ ] Freeze the seeded repository-level split and keep held-out scoring separate.
-- [ ] Scaffold Python and strict TypeScript projects, Compose PostgreSQL, CI, trace propagation and lint/type/test commands.
-- [ ] Establish versioned JSON Schema contracts and Pydantic/Zod parity fixtures.
+- [ ] Validate the independent Python application, worker and engine entry points with reviewed uv locks. Scaffold Compose PostgreSQL, CI, trace propagation and lint/type/test commands.
+- [ ] Verify CI and application setup without a JavaScript toolchain. Verify the sources and digests of scanner and parser inputs and any vendored frontend assets.
+- [ ] Establish versioned JSON Schema contracts and test Pydantic validation against shared valid and invalid fixtures at the process and artifact boundaries.
 
 ## M1 · Deterministic scanner
 
@@ -44,8 +45,8 @@ All milestones are pending. [Revision 4](PLAN.md#4-milestones-and-acceptance-gat
 
 **P0 · Requires M3.**
 
-- [ ] Define Drizzle tables and migrations and test against local PostgreSQL.
-- [ ] Implement repository, scan, findings and evaluation endpoints with Zod validation.
+- [ ] Define SQLAlchemy tables and Alembic migrations and test against local PostgreSQL.
+- [ ] Implement repository, scan, findings and evaluation endpoints with FastAPI and Pydantic validation.
 - [ ] Implement scan/job/attempt transactions, bounded claims, leases, heartbeats, polling and backoff.
 - [ ] Test shutdown, timeout, cleanup, cancellation and resume after killing a worker during an authorized call. Assert unknown cost is reserved and late writes fail.
 - [ ] Test HTTP 202, duplicate job admission, concurrent claims, guarded partial writes, transactional rollback, conflicting report replay and schema mismatch.
@@ -54,7 +55,7 @@ All milestones are pending. [Revision 4](PLAN.md#4-milestones-and-acceptance-gat
 
 **P1 · Requires M4.**
 
-- [ ] Build React repository management, scan launch/cancel and progress polling.
+- [ ] Build same-origin Jinja2 and HTMX repository management, scan launch/cancel and persisted progress polling. Verify escaping and CSRF protection for UI forms.
 - [ ] Add findings, redacted investigation details, usage/cost, a cited visual chain and history.
 - [ ] Add the artifact-only Evaluation Lab and flag incompatible comparisons.
 - [ ] Smoke-test terminal states, client errors, pagination and rendering of untrusted text.
@@ -73,8 +74,8 @@ All milestones are pending. [Revision 4](PLAN.md#4-milestones-and-acceptance-gat
 
 **P0 core regression and P1 integrations · Requires M3 and M6 scoring tooling.**
 
-- [ ] After the CLI works end to end, expose `audit_repo` and `triage_finding` through the Python MCP SDK over stdio.
-- [ ] Smoke-test both tools from a supported client with fixture responses and Express/PostgreSQL stopped. Verify schema-valid responses and rejection of disallowed paths and malformed findings.
+- [ ] After the CLI works end to end, select and pin the FastMCP packaging, then expose `audit_repo` and `triage_finding` over stdio.
+- [ ] Smoke-test both tools from a supported client with fixture responses and the application and PostgreSQL stopped. Verify schema-valid responses and rejection of disallowed paths and malformed findings.
 - [ ] Document local client setup and save the smoke-test transcript for the M7 demo.
 - [ ] Verify Markdown, JSON and SARIF output and isolate diagnostics from stdio protocol messages.
 - [ ] Wire the fixed 20-finding dev replay regression and document the capped live smoke.
@@ -90,7 +91,7 @@ All milestones are pending. [Revision 4](PLAN.md#4-milestones-and-acceptance-gat
 
 ## P2 · Deferred
 
-- [ ] Revisit Redis/BullMQ or streaming progress only when measurements justify them.
+- [ ] Revisit Celery and Redis or streaming progress only when measurements justify them.
 - [ ] Revisit hosted operation, authentication, GitHub Actions product integration and expanded scanners separately.
 - [ ] Treat automatic fixes as a separate design change. Preserve separate untriaged sections if OSV-Scanner or Gitleaks are added.
 

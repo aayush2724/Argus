@@ -1,6 +1,6 @@
 # ADR-002 · Durable local execution and isolated analysis
 
-Status **Accepted for Revision 4 planning**
+Status **Durable execution and isolation remain accepted. The implementation stack is superseded by [ADR-003](ADR-003-python-first-architecture.md).**
 
 Date 2026-11-22
 

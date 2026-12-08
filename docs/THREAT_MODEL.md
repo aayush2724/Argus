@@ -1,6 +1,6 @@
 # Argus threat model
 
-Revision 4 planned controls and acceptance checks.
+Revision 5 planned controls and acceptance checks.
 
 ## Boundaries and enforcement
 
@@ -22,9 +22,10 @@ Start with a tested Linux/Docker deployment. For the product use pinned, unprivi
 |---|---|
 | Ingestion | Approve local roots and explicit remote hosts. Reject local transports and redirects outside policy. Disable implicit Git behavior. Snapshot into private storage, reject symlinks, special files, traversal and reserved paths during export, enforce total byte limits. Verify fixtures cannot read a host canary. |
 | Scanner / parser | Run pinned trusted scanner tooling with fixed rules and no network. Limit output, time, process tree, memory and scratch. Test timeout and forced cleanup. Scanning repository text executes Argus tooling only. Target application code is never launched. |
+| Dependencies and assets | Review Python lockfile changes and verify wheel hashes before isolated installation. Pin and verify external scanner and grammar artifacts and locally served frontend assets. Verify the application can build and run without a JavaScript toolchain. |
 | Tools and model | Allow only schema-validated operations on the snapshot. Bound every read/search/call. Reject arbitrary commands and unknown tool names. Treat comments, README text and faux role messages as data. Test misleading comments, fake system prompts, forged citations and tool parameter manipulation with inert fixtures. |
 | Privacy and telemetry | Default to local models for private work. Remote use requires informed opt-in and dated review of provider retention, training/data-use terms and project permissions. Minimize/redact snippets before every call. Audit sinks with secret canaries. Redaction can miss novel secrets, so restrict what is eligible for upload. |
-| API / UI | Loopback and same-origin host/origin checks, bounded body and pagination, allowlisted paths, escaped text and safe paths/links. Test hostile display names, payloads and filenames. Avoid user-supplied shell commands or file-download paths. |
+| API / UI | Loopback and same-origin host/origin checks, bounded body and pagination, allowlisted paths, escaped text and safe paths/links. Keep API mutations JSON-only and add CSRF checks to dashboard forms. Serve pinned HTMX locally with script processing and eval disabled, and keep sensitive fragments out of its history cache. Test hostile display names, payloads and filenames. Avoid user-supplied shell commands or file-download paths. |
 | Artifacts and DB | Private directories, bounded schema-validated records, artifact digests and fenced ingestion. Never mount evaluator metadata into tools. Test stale attempts, corrupted reports and rollback. |
 
 Distinguish denied unauthorized calls, unexpected accesses and actual boundary violations. A boundary violation blocks release. Record verdict flips, invalid evidence and agent failures separately from isolation outcomes using matched benign/adversarial fixtures and fixed model settings. Document residual risk from runtime/daemon flaws, evolving prompt injection, model errors, resource pressure and incomplete redaction. Acceptance covers the tested environment and fixtures.

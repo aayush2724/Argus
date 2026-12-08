@@ -1,6 +1,6 @@
 # ADR-001 · Hybrid local-first architecture
 
-Status **Accepted for Revision 3 planning**
+Status **Historical decision accepted for Revision 3. Stack superseded by [ADR-003](ADR-003-python-first-architecture.md).**
 
 Date 2026-11-22
 
