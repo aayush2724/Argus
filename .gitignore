@@ -21,3 +21,26 @@ dist/
 .coverage.*
 htmlcov/
 coverage/
+
+# Disposable benchmark media, transfer files and SSH state.
+argus-m0-vm/
+benchmarks/runs/
+*.qcow
+*.qcow2
+*.vmdk
+*.raw
+*.img
+*.iso
+*.part
+*.log
+.tmp/
+.ssh/
+staging-key
+staging-key.pub
+known_hosts
+known_hosts.*
+id_ed25519
+id_rsa
+id_ecdsa
+*.pem
+*.key

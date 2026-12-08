@@ -5,6 +5,14 @@ the upstream CLI on either existing Docker context. It has broad startup cleanup
 passes host environment into workers, and may leave a container after a failure.
 No runtime isolation or Docker cleanup implementation has been verified.
 
+**Current M0 checkpoint on CachyOS.** Resume with the [offline container
+isolation gate](#proposed-next-gate-one-offline-container-isolation-test).
+The Fedora commands and results below are historical evidence. Establish a
+disposable runtime and verify the exact fixture archive for the new environment
+before attempting the gate. The Python-first application and its PostgreSQL
+worker are outside the official evaluator path.
+See the [disposable VM runbook](vm/README.md) for host provisioning and staging.
+
 ## Docker review and proposed patch
 
 At pinned revision `b8d95b7720491b21d039b7504999577ba7ebb12b`,
