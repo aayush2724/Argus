@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "decision",
+    "decision_confidence",
+    "positive_score",
+    "summary",
+    "evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "decision": {
+      "enum": [
+        "true_positive",
+        "false_positive",
+        "needs_review"
+      ]
+    },
+    "decision_confidence": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(0\\.[0-9]{8}|1\\.00000000)$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "positive_score": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(0\\.[0-9]{8}|1\\.00000000)$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 1024
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "path",
+          "file_digest",
+          "start_line",
+          "end_line",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "file_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "start_line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "end_line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "role": {
+            "enum": [
+              "source",
+              "propagation",
+              "validation",
+              "sink",
+              "precondition"
+            ]
+          }
+        }
+      }
+    },
+    "confidence_reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "$id": "urn:argus:review:illustrative:verdict:1.0",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "decision_confidence": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "confidence_reason"
+        ]
+      }
+    }
+  ]
+}

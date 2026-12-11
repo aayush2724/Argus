@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "source": {
+    "mode": "commit",
+    "revision": "main"
+  },
+  "profile_id": "local-dev-v1",
+  "mode": "single_shot"
+}

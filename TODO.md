@@ -2,9 +2,13 @@
 
 All milestones are pending. [Revision 5](PLAN.md#4-milestones-and-acceptance-gates) defines dependencies, costs and demo evidence. Record completed acceptance tests, artifacts and measured costs in [PROGRESS.md](PROGRESS.md).
 
+The [design package](docs/README.md) proposes findings R01–R15, gates G01–G14, requirements REQ-01–REQ-36 and tests T-01–T-36/C01–C18 as supporting analysis. ADR-004 records the owner’s scoped decisions; original M0 acceptance criteria remain required. Design clarification is not acceptance evidence.
+
 ## M0 · Feasibility and foundation
 
 **P0 · Start here.**
+
+- [ ] Qualify single-controller fencing and late-start prevention with an inert M0 feasibility probe; the specific mechanism remains open and full durable recovery remains M4. See [freeze candidate](docs/ARCHITECTURE_FREEZE.md).
 
 - [ ] Verify the single offline container isolation gate on the current runtime, then smoke-test the pinned official SastBench evaluator with a bundled agent on about five findings.
 - [ ] Generate a one-month recent slice and record prerequisites, provenance and checksums.

@@ -2,6 +2,8 @@
 
 Revision 5 planned controls and acceptance checks.
 
+The [security control matrix](SECURITY_CONTROLS.md) specifies proposed enforcement, acceptance tests, failure response and residual risk. The [review](PRE_IMPLEMENTATION_REVIEW.md) documents implementation proposals, while [ADR-004](ADR-004-execution-contracts.md) records owner-approved decisions. Neither supplies new runtime isolation evidence. [Status legend](README.md#status-and-authority)
+
 ## Boundaries and enforcement
 
 Treat repository text, filenames, manifests, scanner results, tool parameters and model output as untrusted. Never run target application code, tests, builds, scripts or package installs. Disable Git hooks, submodules, filters and external helpers for ingestion. Keep networked fetching confined to a trusted ingestion component with approved sources. Use a detached single-commit snapshot and verify no parent/future objects are reachable in the benchmark workspace. Mount only the exported tree into analysis workers. Keep `.git` and evaluator metadata outside the filesystem visible to tools, including nested or case-aliased equivalents.
@@ -15,6 +17,8 @@ Treat repository text, filenames, manifests, scanner results, tool parameters an
 ## Actors and trust zones
 
 The attacker may control a repository, scanner-visible text, a drive-by browser origin or data returned by a provider. A malicious local administrator or Docker daemon is outside the local-first trust assumption. The API and job supervisor are trusted orchestration. The scanner, indexer and read-only tool runner get a read-only snapshot and separate bounded scratch space. The provider client gets only sanitized input and a credential scoped to its configured provider. The evaluator and its labels form a separate trusted scoring zone.
+
+Credentialed provider transport and scanner/parser/tool code execute in separate processes with separate filesystem visibility. A product sandbox pass does not qualify the official evaluator topology, or vice versa. Snapshot export, tool output, report parsing and telemetry each have independent byte/count/time limits. Late process creation, cleanup ownership loss and DB uncertainty are release-blocking failure scenarios, not merely diagnostic events. Local-first operation does not protect against hostile software running as the operator; remote exposure requires a separate authentication design.
 
 Start with a tested Linux/Docker deployment. For the product use pinned, unprivileged containers with read-only root and snapshot, no network, no host sockets, dropped capabilities, no-new-privileges, isolated scratch with limits, and CPU, memory, process and wall-time ceilings. For SastBench prove an equivalent tool-process boundary under the pinned upstream topology in M0, with a networked evaluator-facing process and an isolated scanner/index/tool worker. Do not fall back to shared unrestricted execution if the platform cannot enforce it. Never expose the Docker daemon to analyzed processes.
 

@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "decision": "needs_review",
+  "decision_confidence": null,
+  "positive_score": null,
+  "summary": "The required precondition could not be established.",
+  "evidence": []
+}

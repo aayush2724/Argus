@@ -2,6 +2,8 @@
 
 Revision 5 carries forward the Revision 2 study design and the scoring and evidence clarifications through Revision 4. The official evaluator adapter remains independent of the Python web application and PostgreSQL. This document specifies planned experiments. No Argus benchmark results exist yet.
 
+The [pre-implementation review](PRE_IMPLEMENTATION_REVIEW.md#11-official-evaluator-splits-and-research-integrity) proposes adapter/scorer ownership details, error-denominator qualification and compatibility fingerprints for owner review. Declared experiment factors may differ in an ablation; undeclared protocol mismatches disable ranking. Unknown charges remain conservatively reserved; sophisticated post-completion corrections are deferred. This does not change the accepted experimental plan or claim runtime qualification.
+
 Use the official evaluator with the original v0.1 dataset and an independently generated recent slice. The official evaluator groups by repository and commit and passes `to_analyzer` to the agent's analyze interface. Verify the exact checked-out version and behavior in M0. Record evaluator and generator Git SHAs, original and derived dataset SHA-256 hashes, data sources and extraction dates, generator settings, snapshot commits and run configuration. [Official SastBench repository](https://github.com/RivalSecurity/sastbench) · [Generator documentation](https://github.com/RivalSecurity/sastbench/tree/main/dataset_generation) · [Paper](https://arxiv.org/abs/2601.02941)
 
 | Element | Preregistered rule |
