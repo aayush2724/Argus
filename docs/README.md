@@ -1,6 +1,6 @@
 # Argus design package — review copy
 
-2026-12-13 · Revision 5, D01–D10 and the two owner-approved ADR-004 amendments are accepted · M0 remains incomplete.
+2026-12-13 · Revision 5 and ADR-004 are accepted. M0 is complete under the amended scope.
 
 ## Start here
 
@@ -21,7 +21,7 @@ For a beginner, read [requirements and use cases](REQUIREMENTS.md), then [system
 | Assumption | Provisional value or operating condition needing measurement | Explicitly labeled capacity/defaults and local-first trust assumptions |
 | Open | A choice or feasibility result not established | Decision register below; no implicit fallback is authorized |
 
-The API health/page, worker check and engine status command exist. No durable worker, scanner, provider adapter, database migration or accuracy study is implemented. Live SFTP staging, base sealing, BusyBox isolation, runtime ownership probes, Q06 product isolation, inert Q07 rehearsal and the inert compatibility smoke passed; the original bundled-analyzer topology remains deferred to M6. M0 remains incomplete because the approved generator feasibility run is blocked on compatible safe dependencies and isolated Git mining, hosted CI has not run, and runtime stale-write integration belongs to M4. See PROGRESS for environment-specific evidence.
+The API health/page, worker check and engine status command exist. No durable worker, scanner, provider adapter, database migration or accuracy study is implemented. Live SFTP staging, base sealing, BusyBox isolation, runtime ownership probes, Q06 product isolation, inert Q07 rehearsal and the inert compatibility smoke passed; the original bundled-analyzer topology remains deferred to M6. Hosted CI passed. November generator feasibility is deferred to M8, and application stale-write integration belongs to M4. The M1 plan is ready for review and implementation awaits approval. See PROGRESS for environment-specific evidence.
 
 ## One owner per topic
 
@@ -44,4 +44,4 @@ ARCHITECTURE is a concise overview. Earlier numerical defaults in the review are
 
 ## Accepted decisions and outstanding qualifications
 
-[ADR-004](ADR-004-execution-contracts.md) records the owner's D01–D10 decisions and the accepted D07 and November-generator amendments. [Architecture freeze candidate](ARCHITECTURE_FREEZE.md) identifies deferred features, resolved contradictions and remaining evidence gates. Revision 5 milestone order remains unchanged; the only M0 acceptance adjustment is the owner-approved D07 move of the original bundled-analyzer security qualification and official smoke to M6. Design details in older review material are historical proposals where they conflict with ADR-004.
+[ADR-004](ADR-004-execution-contracts.md) records the owner's D01–D10 decisions and the accepted D07 and November-generator amendments. [Architecture freeze candidate](ARCHITECTURE_FREEZE.md) identifies deferred features, resolved contradictions and remaining evidence gates. Revision 5 milestone order remains in force. Owner-approved amendments place official CLI integration in M2/M6, the original bundled-analyzer qualification and smoke in M6, and November generator feasibility in M8 before recent-slice claims. Design details in older review material are historical proposals where they conflict with ADR-004.

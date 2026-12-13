@@ -30,7 +30,7 @@ Keep ordinary CI credential-free and deterministic, using fixed replay. Privileg
 | REQ-16 | Publication | Exactly one immutable report | F05/F11 partial/conflicting final | T-16 C11/C14/C16 full rollback and digest replay | M4, G11 |
 | REQ-17 | Export | Same result across formats | Host path/protocol contamination | T-17 JSON/Markdown/SARIF round trip and clean stdout | M1/M7, G07/G14 |
 | REQ-18 | Dashboard | Read-only inference-free accessible views | Stale state/hostile HTML | T-18 real browser launch/cancel/page/evidence/terminal/error flows | M5, G12 |
-| REQ-19 | Official adapter | Official grouping/payload/error semantics | Mock mistaken for official run | T-19 M0 pinned-task CLI compatibility and inert evaluator rehearsal; M2 Argus adapter smoke with app down; original bundled-agent smoke after M6 topology qualification | M0/M2/M6, G03 |
+| REQ-19 | Official adapter | Official grouping/payload/error semantics | Mock mistaken for official run | T-19 M0 pinned-task compatibility and inert evaluator rehearsal; M2 Argus adapter smoke with app down; original bundled-agent smoke after M6 topology qualification | M0/M2/M6, G03 |
 | REQ-20 | Scorer/split | No labels/history; family separation | SC16 metadata/fork leakage | T-20 payload probes/canaries/fork overlap/frozen split hashes | M0/M6, G03/G04/G14 |
 | REQ-21 | Scoring | Defined denominators/uncertainty | Error exclusions/degenerate metrics | T-21 all-input error/abstention/AP/bootstrap fixtures | M6/M8, G14 |
 | REQ-22 | Importer | Atomic summary with honest compatibility | F19 key conflict/confounded ranking | T-22 malformed/undefined/CI/fingerprint/replay fixtures | M5/M6, G14 |
@@ -76,9 +76,9 @@ Inject barriers around actual transaction/OS boundaries with two connections/pro
 
 ## Original gates remain authoritative
 
-The [gate matrix](PRE_IMPLEMENTATION_REVIEW.md#13-acceptance-matrix-and-milestone-handoffs) groups these tests. Preserve the offline container gate, owner-approved non-equivalent one-month generator feasibility reproduction, grouping/parity/history-free export/tool isolation, frozen seeded family split, reviewed app/worker/engine setup, Compose/local CI/trace feasibility/lint/type/test readiness, Python-only toolchain/artifact provenance, and versioned shared-schema fixtures in M0. The [D07 amendment](ADR-004-execution-contracts.md#owner-approved-amendment-to-d07--2026-12-13) schedules original bundled-agent topology qualification and its official smoke in M6. A fixture agent supplies only scoped plumbing evidence.
+The [gate matrix](PRE_IMPLEMENTATION_REVIEW.md#13-acceptance-matrix-and-milestone-handoffs) groups these tests. Preserve the offline container gate, grouping/parity/history-free export/tool isolation, frozen seeded family split, reviewed app/worker/engine setup, Compose/local CI/trace feasibility/lint/type/test readiness, Python-only toolchain/artifact provenance, and versioned shared-schema fixtures in M0. The [D07 amendment](ADR-004-execution-contracts.md#owner-approved-amendment-to-d07--2026-12-13) schedules original bundled-agent topology qualification and its official smoke in M6. G03 accepts the pinned-task compatibility smoke and inert rehearsal in M0. Official CLI integration belongs to M2/M6. The November generator run is deferred to M8 before recent-slice claims.
 
-M0's launch probe establishes feasibility with inert processes. The durable worker and complete recovery suite stay M4. M1 remains unstarted and blocked. A design review cannot turn an unchecked requirement into a verified result.
+M0's launch probe establishes feasibility with inert processes. The durable worker and complete recovery suite stay M4. M0 is complete under the amended scope. M1 remains unstarted and awaits implementation approval. A design review cannot turn an unchecked requirement into a verified result.
 
 ## Semantic traceability review — 2026-12-12
 

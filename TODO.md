@@ -1,30 +1,31 @@
 # Argus implementation checklist
 
-All milestones are pending. [Revision 5](PLAN.md#4-milestones-and-acceptance-gates) defines dependencies, costs and demo evidence. Record completed acceptance tests, artifacts and measured costs in [PROGRESS.md](PROGRESS.md).
+M0 is complete. M1 is planned and awaits implementation approval. [Revision 5](PLAN.md#4-milestones-and-acceptance-gates) defines dependencies, costs and demo evidence. Record completed acceptance tests, artifacts and measured costs in [PROGRESS.md](PROGRESS.md).
 
-The [design package](docs/README.md) proposes findings R01–R15, gates G01–G14, requirements REQ-01–REQ-36 and tests T-01–T-36/C01–C18 as supporting analysis. The [D07 amendment](docs/ADR-004-execution-contracts.md#owner-approved-amendment-to-d07--2026-12-13) moves the bundled-analyzer smoke and its actual topology qualification to M6. All other M0 criteria remain required.
+The [design package](docs/README.md) proposes findings R01–R15, gates G01–G14, requirements REQ-01–REQ-36 and tests T-01–T-36/C01–C18 as supporting analysis. The [D07 amendment](docs/ADR-004-execution-contracts.md#owner-approved-amendment-to-d07--2026-12-13) moves the bundled-analyzer smoke and its actual topology qualification to M6. The [closure decisions](docs/ADR-004-execution-contracts.md#owner-approved-m0-closure-decisions--2026-12-13) align G03 with the amended roadmap and move November feasibility to M8.
 
 ## M0 · Feasibility and foundation
 
-**P0 · Start here.**
+**P0 · Complete under the amended scope.**
 
 - [x] Qualify single-controller fencing, late-start prevention, crash/reboot recovery and takeover with inert M0 probes; the specific mechanism remains open and full durable recovery remains M4. See [runtime qualification](docs/M0_RUNTIME_QUALIFICATION.md).
 
 - [x] Verify the single offline container isolation gate on the current runtime. See the [BusyBox gate evidence](benchmarks/vm/BUSYBOX_GATE.md).
 - [x] Qualify product isolation and pass the inert evaluator rehearsal.
 - [x] Verify pinned-task protocol and failure behavior with the inert analyzer.
-- [ ] Generate a one-month recent slice and record prerequisites, provenance and checksums.
-  - The owner approved the narrowly scoped non-equivalent feasibility amendment in [ADR-004](docs/ADR-004-execution-contracts.md#owner-approved-amendment-november-generator-feasibility--2026-12-13). The original methodology equivalence question remains unresolved, and this feasibility result must not enter official scoring. Run only after the reviewed dependency profile, pinned local rules and runtime isolation are qualified.
 - [x] Verify dataset grouping, payload parity, single-commit export and the approved inert product/evaluator isolation rehearsals. Original bundled-analyzer topology qualification remains deferred to M6 by the owner-approved D07 amendment.
 - [x] Freeze the seeded repository-level split and keep the manifest in the private scorer evidence directory.
 - [x] Validate Python application, worker and engine entry points with reviewed uv locks; run the bounded PostgreSQL Compose health/SQL check and add local lint/type/test/CI entry points.
 - [x] Qualify pinned Tree-sitter Python/JavaScript/TypeScript parsers and the Semgrep local canary on CPython 3.13.18; establish trace-context feasibility through the versioned engine-request contract round trip. These are inert compatibility checks, not M1 scanning or API/worker runtime propagation.
-- [ ] Run hosted CI. No frontend script or vendored asset currently exists; record artifact provenance if one is introduced in M5.
+- [x] Pass [hosted CI run 49089355915](https://github.com/aayush2724/Argus/actions/runs/49089355915) on the reviewed checkpoint.
+- [x] Render and validate all 27 Mermaid diagrams with the reviewed Node-free tools. No frontend script is currently vendored. Record artifact provenance if one is introduced in M5.
 - [x] Establish versioned API/IPC/checkpoint/report/usage/evaluation schemas, strict Pydantic models and shared positive/negative fixtures with Draft 2020-12 parity. Live boundary integration remains in the milestone that implements each boundary.
 
 ## M1 · Deterministic scanner
 
-**P0 · Requires M0.**
+**P0 · M0 prerequisite met. Implementation awaits approval.**
+
+First implementation plan and acceptance checks: [M1 deterministic scanner](docs/M1_IMPLEMENTATION_PLAN.md).
 
 - [ ] Build snapshot ingestion, pinned offline Semgrep execution and normalized finding IDs.
 - [ ] Add scan CLI, basic reports, SARIF round-trip and recorded product filters.
@@ -37,7 +38,7 @@ The [design package](docs/README.md) proposes findings R01–R15, gates G01–G1
 
 - [ ] Add provider interface and Gemini, Groq and Ollama adapters with capability checks.
 - [ ] Implement single-shot verdicts, evidence validation and usage/cost accounting.
-- [ ] Run the Python adapter through the official evaluator with API, UI and PostgreSQL absent.
+- [ ] Verify official CLI integration with the Python adapter with API, UI and PostgreSQL absent.
 - [ ] Run the matched dev gate and record schema, budget and evidence failures.
 
 ## M3 · Agentic code investigation
@@ -94,7 +95,8 @@ The [design package](docs/README.md) proposes findings R01–R15, gates G01–G1
 **P1 · Requires M6/M7.**
 
 - [ ] Expand the held-out evaluation with repeats, confidence intervals and matched baselines.
-- [ ] Run the post-cutoff slice when model cutoff provenance supports it.
+- [ ] Complete the November 2026 one-month feasibility reproduction before any recent-slice research claims, with the reviewed dependency profile, pinned and hashed local rules, provenance and qualified isolated runtime required by ADR-004. Exclude its non-equivalent output from official scoring and the frozen held-out split. Published-methodology equivalence remains unresolved.
+- [ ] Run the post-cutoff slice when model cutoff provenance supports it, subject to the November feasibility gate above.
 - [ ] Publish reproducible language/CWE breakdowns, failure analysis and technical write-up.
 - [ ] Include architecture diagrams, a clean-start demo and measured resume claims with run or test references.
 

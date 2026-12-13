@@ -254,9 +254,9 @@ The separately identified [inert compatibility smoke](../benchmarks/SMOKE.md#ine
 
 Schedule stale progress, authorization and publication tests against the real application transactions when those boundaries exist. The inert probe exercises runtime admission and cleanup, while M4 owns durable lease and takeover timing.
 
-M0 still requires the one-month generator slice, grouping/payload/history parity, frozen repository-family split, reviewed locks and artifact pins, DB/CI readiness and shared contracts. The [D07 amendment](ADR-004-execution-contracts.md#owner-approved-amendment-to-d07--2026-12-13) schedules the original bundled-agent smoke and its topology gate in M6 and keeps that wheelhouse quarantined.
+M0 has passed the amended feasibility scope. The pinned-task compatibility smoke and inert rehearsal satisfy G03. Official CLI integration belongs to M2/M6, and the November generator feasibility run is deferred to M8 before recent-slice claims. See the [final audit](../PROGRESS.md#amended-m0-acceptance-audit--2026-12-13). The [D07 amendment](ADR-004-execution-contracts.md#owner-approved-amendment-to-d07--2026-12-13) schedules the original bundled-agent smoke and its topology gate in M6 and keeps that wheelhouse quarantined.
 
-## Parallel host work for January 25
+## Historical preparation checklist
 
 - Generate the API and engine lockfiles on CachyOS with `bash benchmarks/vm/argus-m0-locks.sh` when the approved PyPI connection is available. The helper uses copies of both manifests and installs nothing. Stop if a lock already exists or resolution requires a source build or alternate index. Review sources, transitive versions and artifact hashes under the [dependency policy](DEPENDENCIES.md) before installing into isolated environments and running the dependency-backed tests.
 - Verify scanner/parser artifact provenance and hashes, and prepare the existing shared-contract fixtures and offline regression commands. Keep schema validation and Mermaid rendering pending when approved tools are unavailable. These tasks do not require the ownership overlay. [Contract validation procedures](CONTRACT_VALIDATION.md)

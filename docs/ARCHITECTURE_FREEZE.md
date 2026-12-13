@@ -1,6 +1,6 @@
-# Architecture freeze candidate — qualification pending
+# Architecture freeze and qualification status
 
-Owner decisions D01–D10 and the November generator amendment are accepted as recorded in [ADR-004](ADR-004-execution-contracts.md); Revision 5 milestone dependencies remain in force, with only the owner-approved D07 bundled-analyzer smoke moved to M6. Documentation freeze candidate. JSON Schema/Pydantic parity and Mermaid rendering are verified; M0 itself remains open.
+M0 is complete under the owner-approved [ADR-004 closure decisions](ADR-004-execution-contracts.md#owner-approved-m0-closure-decisions--2026-12-13). The [final audit](../PROGRESS.md#amended-m0-acceptance-audit--2026-12-13) records the evidence. M1 implementation awaits approval.
 
 ## Accepted scope
 
@@ -31,12 +31,12 @@ Owner decisions D01–D10 and the November generator amendment are accepted as r
 - [x] Render all 27 Mermaid diagrams with the temporary reviewed Node-free renderer profile; XML-parse every SVG. Renderer provenance limitations are disclosed in [contract validation](CONTRACT_VALIDATION.md).
 - [x] Repair guest SFTP and prove bounded staging/teardown; seal the base and validate its disposable overlay.
 - [x] Prove offline BusyBox, Q06 product and inert Q07 rehearsal isolation/cleanup; demonstrate single-controller, crash/reboot, takeover and late-start invariants with inert M0 probes. The qualified probes do not establish a production application transaction mechanism; stale-write integration remains M4.
-- [ ] Complete the owner-approved non-equivalent generator feasibility slice. Protocol/payload/error compatibility, label/history exclusion, and the repository-family split passed. The original published-method equivalence question remains unresolved; see [dependency qualification](DEPENDENCIES.md#pinned-sastbench-generator-preflight).
-- [x] Review app/engine uv locks and M0 artifact sources/digests; pass live PostgreSQL Compose and local CI/schema parity. Hosted CI dispatch remains pending. Provider-specific qualification belongs to M2; MCP packaging to M7.
+- [ ] In M8, complete the deferred November generator feasibility slice before recent-slice claims. Protocol/payload/error compatibility, label/history exclusion, and the repository-family split passed. The original published-method equivalence question remains unresolved; see [dependency qualification](DEPENDENCIES.md#pinned-sastbench-generator-preflight).
+- [x] Review app/engine uv locks and M0 artifact sources/digests; pass live PostgreSQL Compose and local CI/schema parity. Hosted CI passed on CPython 3.13.18. Provider-specific qualification belongs to M2; MCP packaging to M7.
 - [ ] Measure host/guest peak memory, CPU, process counts, disk, scanner duration and GPU/model suitability; retain 8 GB as an independent unverified target.
-- [ ] Verify evaluator handling of abstention with missing final confidence without inventing scores.
+- [ ] Before M2 scoring, verify evaluator handling of abstention with missing final confidence without inventing scores.
 
-Critical open items: no production API/worker transaction boundary exists to test stale writes, and the exact D03 runtime mechanism remains an implementation choice despite successful inert qualification probes. The November generator cannot safely run until the updated Semgrep dependency metadata supports the fixed MCP and wcmatch releases and Git mining is isolated. Hosted CI has not been dispatched. The original bundled analyzer remains quarantined and its actual topology qualification is a pre-execution M6 gate under the accepted D07 amendment.
+Later qualification includes measured capacity before capacity claims, the M2 official CLI adapter boundary and M4 stale-write transactions. The exact D03 runtime mechanism remains an implementation choice after the inert feasibility probes. The November generator remains blocked on dependency compatibility, frozen local rules and isolated Git mining. The original bundled analyzer remains quarantined pending M6 qualification before execution.
 
 ## Validation outcome
 
