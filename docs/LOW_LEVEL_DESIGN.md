@@ -24,7 +24,7 @@ engine/argus/
   evidence/                  independent location/provenance checks
   artifacts/                 journals, checkpoints and report serialization
   adapters/                  official evaluator; future M7 MCP transport
-packages/contracts/          proposed pure Python models, schemas, golden fixtures
+packages/contracts/          versioned API/IPC/report/checkpoint/usage/evaluation models, schemas, fixtures
 benchmarks/                  trusted harness/provenance helpers, private runs excluded
 fixtures/                    inert source/adversarial fixtures
 infrastructure/              M0 product Compose and reviewed runtime definitions

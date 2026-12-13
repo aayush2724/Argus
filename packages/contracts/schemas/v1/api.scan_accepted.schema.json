@@ -1,0 +1,74 @@
+{
+  "$id": "urn:argus:contract:api.scan_accepted:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "config_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Config Digest",
+      "type": "string"
+    },
+    "execution_digest": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Execution Digest"
+    },
+    "id": {
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "request_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Request Hash",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "snapshot_digest": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Snapshot Digest"
+    },
+    "state": {
+      "const": "queued",
+      "title": "State",
+      "type": "string"
+    },
+    "status_url": {
+      "pattern": "^/api/scans/[0-9a-fA-F-]{36}$",
+      "title": "Status Url",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "state",
+    "status_url",
+    "request_hash",
+    "config_digest",
+    "snapshot_digest",
+    "execution_digest"
+  ],
+  "title": "ScanAccepted",
+  "type": "object"
+}

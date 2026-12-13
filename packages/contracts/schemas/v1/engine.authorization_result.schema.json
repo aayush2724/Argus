@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "UsageGrant": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "authorization_event_seq": {
+          "minimum": 1,
+          "title": "Authorization Event Seq",
+          "type": "integer"
+        },
+        "call_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "grant_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Grant Id",
+          "type": "string"
+        },
+        "request_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Request Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "attempt_id",
+        "request_digest",
+        "grant_id",
+        "authorization_event_seq"
+      ],
+      "title": "UsageGrant",
+      "type": "object"
+    }
+  },
+  "$id": "urn:argus:contract:engine.authorization_result:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "granted": {
+            "const": true
+          }
+        },
+        "required": [
+          "granted"
+        ]
+      },
+      "then": {
+        "properties": {
+          "grant": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "granted": {
+            "const": false
+          }
+        },
+        "required": [
+          "granted"
+        ]
+      },
+      "then": {
+        "properties": {
+          "grant": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "call_id": {
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+      "title": "Call Id",
+      "type": "string"
+    },
+    "grant": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/UsageGrant"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "granted": {
+      "title": "Granted",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "type": {
+      "const": "authorization.result",
+      "title": "Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "type",
+    "call_id",
+    "granted",
+    "grant"
+  ],
+  "title": "AuthorizationResult",
+  "type": "object"
+}

@@ -1,0 +1,40 @@
+{
+  "$id": "urn:argus:contract:engine.acknowledgement:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "accepted_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Accepted Digest",
+      "type": "string"
+    },
+    "accepted_seq": {
+      "minimum": 1,
+      "title": "Accepted Seq",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "accepted",
+        "replay",
+        "stale",
+        "conflict"
+      ],
+      "title": "State",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "accepted_seq",
+    "accepted_digest",
+    "state"
+  ],
+  "title": "EventAcknowledgement",
+  "type": "object"
+}

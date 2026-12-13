@@ -1,0 +1,33 @@
+{
+  "services": {
+    "postgres": {
+      "image": "docker.io/library/postgres:17-bookworm@sha256:c7a16500f728a9c09731e772f228ee7a29615585e8019772f05b620522f62d03",
+      "platform": "linux/amd64",
+      "pull_policy": "never",
+      "cpus": 1.0,
+      "mem_limit": "512m",
+      "pids_limit": 128,
+      "environment": {
+        "POSTGRES_DB": "argus",
+        "POSTGRES_USER": "argus",
+        "POSTGRES_PASSWORD_FILE": "/run/secrets/postgres_password"
+      },
+      "ports": ["127.0.0.1:55432:5432"],
+      "secrets": ["postgres_password"],
+      "volumes": ["argus_dev_data:/var/lib/postgresql/data"],
+      "networks": ["dev_db"],
+      "healthcheck": {
+        "test": ["CMD", "pg_isready", "-U", "argus", "-d", "argus"],
+        "interval": "5s",
+        "timeout": "3s",
+        "retries": 10,
+        "start_period": "10s"
+      }
+    }
+  },
+  "secrets": {
+    "postgres_password": {"file": "${ARGUS_POSTGRES_PASSWORD_FILE:?Set the path to a private development password file}"}
+  },
+  "volumes": {"argus_dev_data": {}},
+  "networks": {"dev_db": {"internal": true}}
+}

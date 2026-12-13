@@ -1,0 +1,54 @@
+{
+  "$id": "urn:argus:contract:usage.reservation:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "call_id": {
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+      "title": "Call Id",
+      "type": "string"
+    },
+    "finding_key": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Finding Key",
+      "type": "string"
+    },
+    "input_token_limit": {
+      "minimum": 0,
+      "title": "Input Token Limit",
+      "type": "integer"
+    },
+    "output_token_limit": {
+      "minimum": 0,
+      "title": "Output Token Limit",
+      "type": "integer"
+    },
+    "price_profile_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Price Profile Digest",
+      "type": "string"
+    },
+    "request_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Request Digest",
+      "type": "string"
+    },
+    "reserved_usd": {
+      "pattern": "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{12}$",
+      "title": "Reserved Usd",
+      "type": "string"
+    }
+  },
+  "required": [
+    "call_id",
+    "finding_key",
+    "request_digest",
+    "price_profile_digest",
+    "input_token_limit",
+    "output_token_limit",
+    "reserved_usd"
+  ],
+  "title": "UsageReservation",
+  "type": "object"
+}

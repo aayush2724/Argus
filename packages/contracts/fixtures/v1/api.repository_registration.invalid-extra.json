@@ -1,0 +1,7 @@
+{
+  "__unsupported_contract_field__": true,
+  "display_name": "Fixture",
+  "schema_version": "1.0",
+  "source_ref": "local:fixture",
+  "source_type": "local"
+}

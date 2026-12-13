@@ -1,0 +1,9 @@
+[project]
+name = "argus-contracts"
+version = "0.1.0"
+description = "Versioned API, engine IPC, checkpoint, report, usage, and evaluation contracts"
+requires-python = ">=3.13"
+dependencies = ["pydantic>=2.11,<3"]
+
+[tool.uv]
+package = false

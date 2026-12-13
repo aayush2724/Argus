@@ -2,21 +2,25 @@
 
 All milestones are pending. [Revision 5](PLAN.md#4-milestones-and-acceptance-gates) defines dependencies, costs and demo evidence. Record completed acceptance tests, artifacts and measured costs in [PROGRESS.md](PROGRESS.md).
 
-The [design package](docs/README.md) proposes findings R01–R15, gates G01–G14, requirements REQ-01–REQ-36 and tests T-01–T-36/C01–C18 as supporting analysis. ADR-004 records the owner’s scoped decisions; original M0 acceptance criteria remain required. Design clarification is not acceptance evidence.
+The [design package](docs/README.md) proposes findings R01–R15, gates G01–G14, requirements REQ-01–REQ-36 and tests T-01–T-36/C01–C18 as supporting analysis. The [D07 amendment](docs/ADR-004-execution-contracts.md#owner-approved-amendment-to-d07--2026-12-13) moves the bundled-analyzer smoke and its actual topology qualification to M6. All other M0 criteria remain required.
 
 ## M0 · Feasibility and foundation
 
 **P0 · Start here.**
 
-- [ ] Qualify single-controller fencing and late-start prevention with an inert M0 feasibility probe; the specific mechanism remains open and full durable recovery remains M4. See [freeze candidate](docs/ARCHITECTURE_FREEZE.md).
+- [x] Qualify single-controller fencing, late-start prevention, crash/reboot recovery and takeover with inert M0 probes; the specific mechanism remains open and full durable recovery remains M4. See [runtime qualification](docs/M0_RUNTIME_QUALIFICATION.md).
 
-- [ ] Verify the single offline container isolation gate on the current runtime, then smoke-test the pinned official SastBench evaluator with a bundled agent on about five findings.
+- [x] Verify the single offline container isolation gate on the current runtime. See the [BusyBox gate evidence](benchmarks/vm/BUSYBOX_GATE.md).
+- [x] Qualify product isolation and pass the inert evaluator rehearsal.
+- [x] Verify pinned-task protocol and failure behavior with the inert analyzer.
 - [ ] Generate a one-month recent slice and record prerequisites, provenance and checksums.
-- [ ] Verify repository/commit grouping, payload parity, single-commit export and network isolation for analyzer tools.
-- [ ] Freeze the seeded repository-level split and keep held-out scoring separate.
-- [ ] Validate the independent Python application, worker and engine entry points with reviewed uv locks. Scaffold Compose PostgreSQL, CI, trace propagation and lint/type/test commands.
-- [ ] Verify CI and application setup without a JavaScript toolchain. Verify the sources and digests of scanner and parser inputs and any vendored frontend assets.
-- [ ] Establish versioned JSON Schema contracts and test Pydantic validation against shared valid and invalid fixtures at the process and artifact boundaries.
+  - The owner approved the narrowly scoped non-equivalent feasibility amendment in [ADR-004](docs/ADR-004-execution-contracts.md#owner-approved-amendment-november-generator-feasibility--2026-12-13). The original methodology equivalence question remains unresolved, and this feasibility result must not enter official scoring. Run only after the reviewed dependency profile, pinned local rules and runtime isolation are qualified.
+- [x] Verify dataset grouping, payload parity, single-commit export and the approved inert product/evaluator isolation rehearsals. Original bundled-analyzer topology qualification remains deferred to M6 by the owner-approved D07 amendment.
+- [x] Freeze the seeded repository-level split and keep the manifest in the private scorer evidence directory.
+- [x] Validate Python application, worker and engine entry points with reviewed uv locks; run the bounded PostgreSQL Compose health/SQL check and add local lint/type/test/CI entry points.
+- [x] Qualify pinned Tree-sitter Python/JavaScript/TypeScript parsers and the Semgrep local canary on CPython 3.13.18; establish trace-context feasibility through the versioned engine-request contract round trip. These are inert compatibility checks, not M1 scanning or API/worker runtime propagation.
+- [ ] Run hosted CI. No frontend script or vendored asset currently exists; record artifact provenance if one is introduced in M5.
+- [x] Establish versioned API/IPC/checkpoint/report/usage/evaluation schemas, strict Pydantic models and shared positive/negative fixtures with Draft 2020-12 parity. Live boundary integration remains in the milestone that implements each boundary.
 
 ## M1 · Deterministic scanner
 
@@ -52,7 +56,7 @@ The [design package](docs/README.md) proposes findings R01–R15, gates G01–G1
 - [ ] Define SQLAlchemy tables and Alembic migrations and test against local PostgreSQL.
 - [ ] Implement repository, scan, findings and evaluation endpoints with FastAPI and Pydantic validation.
 - [ ] Implement scan/job/attempt transactions, bounded claims, leases, heartbeats, polling and backoff.
-- [ ] Test shutdown, timeout, cleanup, cancellation and resume after killing a worker during an authorized call. Assert unknown cost is reserved and late writes fail.
+- [ ] Test shutdown, timeout, cleanup, cancellation and resume after killing a worker during an authorized call. At the real transaction boundary, assert unknown cost stays reserved and stale progress, authorization and final publication writes all fail.
 - [ ] Test HTTP 202, duplicate job admission, concurrent claims, guarded partial writes, transactional rollback, conflicting report replay and schema mismatch.
 
 ## M5 · Product interface
@@ -68,6 +72,7 @@ The [design package](docs/README.md) proposes findings R01–R15, gates G01–G1
 
 **P0 evaluation and P1 recovery demo · Requires M0 split, M3 engine and M4 for the recovery demo.**
 
+- [ ] Resolve the quarantined bundled-analyzer dependencies, qualify its actual pinned topology, then run its five-finding official smoke before measurement.
 - [ ] Freeze model/configuration manifests and scoring rules before held-out scoring.
 - [ ] Run official matched single-shot, tool-loop and free-model configurations within explicit caps.
 - [ ] Verify leakage checks, scoring, score coverage, costs and artifact-based reproduction.

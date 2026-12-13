@@ -1,6 +1,6 @@
 # Argus design package — review copy
 
-2026-12-11 · Revision 5 and the owner-approved ADR-004 refinements are accepted · M0 remains incomplete.
+2026-12-13 · Revision 5, D01–D10 and the two owner-approved ADR-004 amendments are accepted · M0 remains incomplete.
 
 ## Start here
 
@@ -17,11 +17,11 @@ For a beginner, read [requirements and use cases](REQUIREMENTS.md), then [system
 | Implemented | Code or artifacts exist; behavior may still be untested | Current tracked scaffold/helpers, inspected at `0755df5` plus the explicitly recorded uncommitted SFTP fix |
 | Verified | A particular test passed on a particular environment | Exact result in [PROGRESS](../PROGRESS.md); historical Fedora tests do not qualify CachyOS or Ubuntu |
 | Accepted design | Previously chosen direction; not necessarily implemented | [PLAN Revision 5](../PLAN.md), [ADR-003](ADR-003-python-first-architecture.md), retained durability/isolation intent of ADR-002 |
-| Proposed design | Detailed implementation recommendation awaiting owner review | This package and accepted [ADR-004](ADR-004-execution-contracts.md); normative wording applies to the proposed design |
+| Proposed design | Detailed implementation recommendation not accepted as an architecture decision | This package elaborates the accepted [ADR-004](ADR-004-execution-contracts.md); only decisions explicitly accepted there are authoritative, and unresolved specifics remain proposals |
 | Assumption | Provisional value or operating condition needing measurement | Explicitly labeled capacity/defaults and local-first trust assumptions |
 | Open | A choice or feasibility result not established | Decision register below; no implicit fallback is authorized |
 
-The API health/page, worker check and engine status command exist. No durable worker, scanner, provider adapter, database migration or research run is implemented. The latest recorded SFTP check failed; its repository configuration fix is not proof of a corrected guest. M0 remains incomplete. See PROGRESS for exact distinctions between owner-reported and directly observed evidence.
+The API health/page, worker check and engine status command exist. No durable worker, scanner, provider adapter, database migration or accuracy study is implemented. Live SFTP staging, base sealing, BusyBox isolation, runtime ownership probes, Q06 product isolation, inert Q07 rehearsal and the inert compatibility smoke passed; the original bundled-analyzer topology remains deferred to M6. M0 remains incomplete because the approved generator feasibility run is blocked on compatible safe dependencies and isolated Git mining, hosted CI has not run, and runtime stale-write integration belongs to M4. See PROGRESS for environment-specific evidence.
 
 ## One owner per topic
 
@@ -44,4 +44,4 @@ ARCHITECTURE is a concise overview. Earlier numerical defaults in the review are
 
 ## Accepted decisions and outstanding qualifications
 
-[ADR-004](ADR-004-execution-contracts.md) records the owner's D01–D10 decisions. [Architecture freeze candidate](ARCHITECTURE_FREEZE.md) identifies the deferred features, contradictions resolved and remaining evidence gates. Revision 5 milestone order and original M0 criteria remain unchanged. Design details in older review material are historical proposals where they conflict with ADR-004.
+[ADR-004](ADR-004-execution-contracts.md) records the owner's D01–D10 decisions and the accepted D07 and November-generator amendments. [Architecture freeze candidate](ARCHITECTURE_FREEZE.md) identifies deferred features, resolved contradictions and remaining evidence gates. Revision 5 milestone order remains unchanged; the only M0 acceptance adjustment is the owner-approved D07 move of the original bundled-analyzer security qualification and official smoke to M6. Design details in older review material are historical proposals where they conflict with ADR-004.

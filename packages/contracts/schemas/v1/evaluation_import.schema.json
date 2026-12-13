@@ -1,0 +1,355 @@
+{
+  "$defs": {
+    "CompatibilityFactor": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "matched",
+            "mismatched",
+            "unknown",
+            "not_applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "status"
+      ],
+      "title": "CompatibilityFactor",
+      "type": "object"
+    },
+    "Metric": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "undefined_reason": {
+                "minLength": 1,
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "undefined_reason": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "confidence_level": {
+          "anyOf": [
+            {
+              "pattern": "^(?:0\\.[0-9]{8}|1\\.00000000)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confidence Level"
+        },
+        "denominator": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Denominator"
+        },
+        "lower_bound": {
+          "anyOf": [
+            {
+              "pattern": "^-?(?:0|[1-9][0-9]{0,11})\\.[0-9]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lower Bound"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "numerator": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Numerator"
+        },
+        "resample_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Resample Count"
+        },
+        "undefined_reason": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Undefined Reason"
+        },
+        "unit": {
+          "enum": [
+            "mcc",
+            "fraction",
+            "usd",
+            "seconds",
+            "count"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "upper_bound": {
+          "anyOf": [
+            {
+              "pattern": "^-?(?:0|[1-9][0-9]{0,11})\\.[0-9]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Upper Bound"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "pattern": "^-?(?:0|[1-9][0-9]{0,11})\\.[0-9]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name",
+        "unit",
+        "value",
+        "numerator",
+        "denominator",
+        "lower_bound",
+        "upper_bound",
+        "confidence_level",
+        "resample_count",
+        "undefined_reason"
+      ],
+      "title": "Metric",
+      "type": "object"
+    }
+  },
+  "$id": "urn:argus:contract:evaluation_import:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "abstention_count": {
+      "minimum": 0,
+      "title": "Abstention Count",
+      "type": "integer"
+    },
+    "artifact_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Artifact Digest",
+      "type": "string"
+    },
+    "compatibility_factors": {
+      "items": {
+        "$ref": "#/$defs/CompatibilityFactor"
+      },
+      "maxItems": 128,
+      "title": "Compatibility Factors",
+      "type": "array"
+    },
+    "config_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Config Digest",
+      "type": "string"
+    },
+    "dataset_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Dataset Digest",
+      "type": "string"
+    },
+    "engine_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Engine Digest",
+      "type": "string"
+    },
+    "error_count": {
+      "minimum": 0,
+      "title": "Error Count",
+      "type": "integer"
+    },
+    "evaluation_id": {
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+      "title": "Evaluation Id",
+      "type": "string"
+    },
+    "evaluator_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Evaluator Digest",
+      "type": "string"
+    },
+    "imported_at": {
+      "format": "date-time",
+      "title": "Imported At",
+      "type": "string"
+    },
+    "included_count": {
+      "minimum": 0,
+      "title": "Included Count",
+      "type": "integer"
+    },
+    "metrics": {
+      "items": {
+        "$ref": "#/$defs/Metric"
+      },
+      "maxItems": 128,
+      "title": "Metrics",
+      "type": "array"
+    },
+    "model": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+    },
+    "negative_count": {
+      "minimum": 0,
+      "title": "Negative Count",
+      "type": "integer"
+    },
+    "positive_count": {
+      "minimum": 0,
+      "title": "Positive Count",
+      "type": "integer"
+    },
+    "provider": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Provider",
+      "type": "string"
+    },
+    "sample_count": {
+      "minimum": 0,
+      "title": "Sample Count",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Seed"
+    }
+  },
+  "required": [
+    "schema_version",
+    "evaluation_id",
+    "dataset_digest",
+    "evaluator_digest",
+    "engine_digest",
+    "config_digest",
+    "provider",
+    "model",
+    "sample_count",
+    "included_count",
+    "error_count",
+    "abstention_count",
+    "positive_count",
+    "negative_count",
+    "seed",
+    "metrics",
+    "compatibility_factors",
+    "artifact_digest",
+    "imported_at"
+  ],
+  "title": "EvaluationImport",
+  "type": "object"
+}

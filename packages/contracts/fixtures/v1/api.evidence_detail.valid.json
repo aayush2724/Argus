@@ -1,0 +1,14 @@
+{
+  "citation": {
+    "end_line": 5,
+    "file_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "id": 1,
+    "path": "src/main.py",
+    "role": "source",
+    "start_line": 3
+  },
+  "excerpt": "safe, redacted excerpt",
+  "finding_id": "00000000-0000-4000-8000-000000000001",
+  "retention": "available",
+  "schema_version": "1.0"
+}

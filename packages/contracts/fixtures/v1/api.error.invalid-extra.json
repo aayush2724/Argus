@@ -1,0 +1,8 @@
+{
+  "__unsupported_contract_field__": true,
+  "code": "invalid_request",
+  "fields": [],
+  "message": "Request could not be accepted.",
+  "request_id": "00000000-0000-4000-8000-000000000001",
+  "schema_version": "1.0"
+}

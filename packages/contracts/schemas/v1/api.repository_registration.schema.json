@@ -1,0 +1,40 @@
+{
+  "$id": "urn:argus:contract:api.repository_registration:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "display_name": {
+      "maxLength": 160,
+      "minLength": 1,
+      "title": "Display Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_ref": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "title": "Source Ref",
+      "type": "string"
+    },
+    "source_type": {
+      "enum": [
+        "local",
+        "git"
+      ],
+      "title": "Source Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "source_type",
+    "source_ref",
+    "display_name"
+  ],
+  "title": "RepositoryRegistration",
+  "type": "object"
+}

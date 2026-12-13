@@ -1,0 +1,33 @@
+name: Argus M0 checks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the selected commit with native Git
+        shell: bash
+        env:
+          REPOSITORY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_SERVER_URL" = https://github.com
+          git init -q .
+          auth=$(printf 'x-access-token:%s' "$REPOSITORY_TOKEN" | base64 -w0)
+          unset REPOSITORY_TOKEN
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
+            git fetch --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          unset auth
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git -c core.hooksPath=/dev/null checkout -q --detach FETCH_HEAD
+      - name: Verify locked Python projects and shared fixtures
+        shell: bash
+        run: |
+          bash benchmarks/run-ci.sh

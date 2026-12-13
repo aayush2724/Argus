@@ -75,10 +75,8 @@ if ! id argus-stage >/dev/null 2>&1; then
 fi
 install -d -o argus-stage -g argus-stage -m 0700 /home/argus-stage/.ssh
 install -o argus-stage -g argus-stage -m 0600 staging-key.pub /home/argus-stage/.ssh/authorized_keys
-install -m 0600 argus-m0-sshd.conf /etc/argus-stage-sshd.conf
 ssh-keygen -A
-install -d -m 0755 /run/sshd
-/usr/sbin/sshd -t -f /etc/argus-stage-sshd.conf
+bash ./repair.sh
 cat >/etc/systemd/system/argus-stage-sshd.service <<'UNIT'
 [Unit]
 Description=Argus benchmark SFTP staging

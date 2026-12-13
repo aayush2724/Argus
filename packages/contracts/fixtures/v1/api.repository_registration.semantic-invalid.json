@@ -1,0 +1,6 @@
+{
+  "display_name": "Fixture",
+  "schema_version": "1.0",
+  "source_ref": "https://user:secret@example.invalid/repo.git",
+  "source_type": "local"
+}

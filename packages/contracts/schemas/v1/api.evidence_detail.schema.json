@@ -1,0 +1,99 @@
+{
+  "$defs": {
+    "EvidenceCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "end_line": {
+          "minimum": 1,
+          "title": "End Line",
+          "type": "integer"
+        },
+        "file_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "File Digest",
+          "type": "string"
+        },
+        "id": {
+          "minimum": 1,
+          "title": "Id",
+          "type": "integer"
+        },
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.?(?:/|$))(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)[^\\r\\n]+$",
+          "title": "Path",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "source",
+            "propagation",
+            "validation",
+            "sink",
+            "precondition"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "start_line": {
+          "minimum": 1,
+          "title": "Start Line",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "file_digest",
+        "start_line",
+        "end_line",
+        "role"
+      ],
+      "title": "EvidenceCitation",
+      "type": "object"
+    }
+  },
+  "$id": "urn:argus:contract:api.evidence_detail:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "citation": {
+      "$ref": "#/$defs/EvidenceCitation"
+    },
+    "excerpt": {
+      "maxLength": 8192,
+      "title": "Excerpt",
+      "type": "string"
+    },
+    "finding_id": {
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+      "title": "Finding Id",
+      "type": "string"
+    },
+    "retention": {
+      "enum": [
+        "available",
+        "expired",
+        "deleted"
+      ],
+      "title": "Retention",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "finding_id",
+    "citation",
+    "excerpt",
+    "retention"
+  ],
+  "title": "EvidenceDetail",
+  "type": "object"
+}

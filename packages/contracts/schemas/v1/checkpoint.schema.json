@@ -1,0 +1,104 @@
+{
+  "$defs": {
+    "CompletedFindingCheckpoint": {
+      "additionalProperties": false,
+      "properties": {
+        "contributing_call_ids": {
+          "items": {
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+            "type": "string"
+          },
+          "maxItems": 256,
+          "title": "Contributing Call Ids",
+          "type": "array"
+        },
+        "finding_key": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Finding Key",
+          "type": "string"
+        },
+        "outcome_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Outcome Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_key",
+        "outcome_digest",
+        "contributing_call_ids"
+      ],
+      "title": "CompletedFindingCheckpoint",
+      "type": "object"
+    }
+  },
+  "$id": "urn:argus:contract:checkpoint:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "attempt_id": {
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+      "title": "Attempt Id",
+      "type": "string"
+    },
+    "checkpoint_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Checkpoint Digest",
+      "type": "string"
+    },
+    "completed": {
+      "items": {
+        "$ref": "#/$defs/CompletedFindingCheckpoint"
+      },
+      "maxItems": 100000,
+      "title": "Completed",
+      "type": "array"
+    },
+    "config_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Config Digest",
+      "type": "string"
+    },
+    "engine_contract_version": {
+      "const": "1.0",
+      "title": "Engine Contract Version",
+      "type": "string"
+    },
+    "execution_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Execution Digest",
+      "type": "string"
+    },
+    "scan_id": {
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+      "title": "Scan Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "snapshot_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Snapshot Digest",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "scan_id",
+    "attempt_id",
+    "snapshot_digest",
+    "config_digest",
+    "execution_digest",
+    "engine_contract_version",
+    "completed",
+    "checkpoint_digest"
+  ],
+  "title": "Checkpoint",
+  "type": "object"
+}

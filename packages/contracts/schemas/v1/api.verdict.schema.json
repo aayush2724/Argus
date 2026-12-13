@@ -1,0 +1,172 @@
+{
+  "$defs": {
+    "EvidenceCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "end_line": {
+          "minimum": 1,
+          "title": "End Line",
+          "type": "integer"
+        },
+        "file_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "File Digest",
+          "type": "string"
+        },
+        "id": {
+          "minimum": 1,
+          "title": "Id",
+          "type": "integer"
+        },
+        "path": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.?(?:/|$))(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)[^\\r\\n]+$",
+          "title": "Path",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "source",
+            "propagation",
+            "validation",
+            "sink",
+            "precondition"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "start_line": {
+          "minimum": 1,
+          "title": "Start Line",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "file_digest",
+        "start_line",
+        "end_line",
+        "role"
+      ],
+      "title": "EvidenceCitation",
+      "type": "object"
+    },
+    "Verdict": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "decision_confidence": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "decision_confidence"
+            ]
+          },
+          "then": {
+            "properties": {
+              "confidence_reason": {
+                "minLength": 1,
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "confidence_reason": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confidence Reason"
+        },
+        "decision": {
+          "enum": [
+            "true_positive",
+            "false_positive",
+            "needs_review"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "decision_confidence": {
+          "anyOf": [
+            {
+              "pattern": "^(?:0\\.[0-9]{8}|1\\.00000000)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decision Confidence"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceCitation"
+          },
+          "maxItems": 32,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "positive_score": {
+          "anyOf": [
+            {
+              "pattern": "^(?:0\\.[0-9]{8}|1\\.00000000)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Positive Score"
+        },
+        "summary": {
+          "maxLength": 1024,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision",
+        "decision_confidence",
+        "positive_score",
+        "summary",
+        "evidence",
+        "confidence_reason"
+      ],
+      "title": "Verdict",
+      "type": "object"
+    }
+  },
+  "$id": "urn:argus:contract:api.verdict:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "verdict": {
+      "$ref": "#/$defs/Verdict"
+    }
+  },
+  "required": [
+    "schema_version",
+    "verdict"
+  ],
+  "title": "VerdictEnvelope",
+  "type": "object"
+}

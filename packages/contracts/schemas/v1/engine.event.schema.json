@@ -1,0 +1,866 @@
+{
+  "$defs": {
+    "ArtifactReference": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Artifact Digest",
+          "type": "string"
+        },
+        "byte_length": {
+          "maximum": 268435456,
+          "minimum": 1,
+          "title": "Byte Length",
+          "type": "integer"
+        },
+        "media_type": {
+          "const": "application/vnd.argus.report+json;version=1",
+          "title": "Media Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_digest",
+        "byte_length",
+        "media_type"
+      ],
+      "title": "ArtifactReference",
+      "type": "object"
+    },
+    "AuthorizationEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "emitted_at": {
+          "format": "date-time",
+          "title": "Emitted At",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/UsageAuthorization"
+        },
+        "scan_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "usage.authorize",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "scan_id",
+        "attempt_id",
+        "seq",
+        "emitted_at",
+        "type",
+        "payload"
+      ],
+      "title": "AuthorizationEvent",
+      "type": "object"
+    },
+    "CheckpointEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "emitted_at": {
+          "format": "date-time",
+          "title": "Emitted At",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/CheckpointReference"
+        },
+        "scan_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "checkpoint",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "scan_id",
+        "attempt_id",
+        "seq",
+        "emitted_at",
+        "type",
+        "payload"
+      ],
+      "title": "CheckpointEvent",
+      "type": "object"
+    },
+    "CheckpointReference": {
+      "additionalProperties": false,
+      "properties": {
+        "checkpoint_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Checkpoint Digest",
+          "type": "string"
+        },
+        "completed_findings": {
+          "minimum": 0,
+          "title": "Completed Findings",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "checkpoint_digest",
+        "completed_findings"
+      ],
+      "title": "CheckpointReference",
+      "type": "object"
+    },
+    "FailureEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "emitted_at": {
+          "format": "date-time",
+          "title": "Emitted At",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/FailurePayload"
+        },
+        "scan_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "failure",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "scan_id",
+        "attempt_id",
+        "seq",
+        "emitted_at",
+        "type",
+        "payload"
+      ],
+      "title": "FailureEvent",
+      "type": "object"
+    },
+    "FailurePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 256,
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "retryable",
+        "message"
+      ],
+      "title": "FailurePayload",
+      "type": "object"
+    },
+    "FinalEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "emitted_at": {
+          "format": "date-time",
+          "title": "Emitted At",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ArtifactReference"
+        },
+        "scan_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "final",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "scan_id",
+        "attempt_id",
+        "seq",
+        "emitted_at",
+        "type",
+        "payload"
+      ],
+      "title": "FinalEvent",
+      "type": "object"
+    },
+    "ObservedUsage": {
+      "additionalProperties": false,
+      "properties": {
+        "cost_usd": {
+          "pattern": "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{12}$",
+          "title": "Cost Usd",
+          "type": "string"
+        },
+        "input_tokens": {
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "provider_request_id": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider Request Id"
+        }
+      },
+      "required": [
+        "input_tokens",
+        "output_tokens",
+        "cost_usd",
+        "provider_request_id"
+      ],
+      "title": "ObservedUsage",
+      "type": "object"
+    },
+    "ProgressEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "emitted_at": {
+          "format": "date-time",
+          "title": "Emitted At",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ProgressPayload"
+        },
+        "scan_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "progress",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "scan_id",
+        "attempt_id",
+        "seq",
+        "emitted_at",
+        "type",
+        "payload"
+      ],
+      "title": "ProgressEvent",
+      "type": "object"
+    },
+    "ProgressPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "completed": {
+          "minimum": 0,
+          "title": "Completed",
+          "type": "integer"
+        },
+        "stage": {
+          "enum": [
+            "ingest",
+            "scan",
+            "triage",
+            "publish"
+          ],
+          "title": "Stage",
+          "type": "string"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Total"
+        }
+      },
+      "required": [
+        "stage",
+        "completed",
+        "total"
+      ],
+      "title": "ProgressPayload",
+      "type": "object"
+    },
+    "ReservationEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "emitted_at": {
+          "format": "date-time",
+          "title": "Emitted At",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/UsageReservation"
+        },
+        "scan_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "usage.reserve",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "scan_id",
+        "attempt_id",
+        "seq",
+        "emitted_at",
+        "type",
+        "payload"
+      ],
+      "title": "ReservationEvent",
+      "type": "object"
+    },
+    "SettlementEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "emitted_at": {
+          "format": "date-time",
+          "title": "Emitted At",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/UsageSettlement"
+        },
+        "scan_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "usage.settle",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "scan_id",
+        "attempt_id",
+        "seq",
+        "emitted_at",
+        "type",
+        "payload"
+      ],
+      "title": "SettlementEvent",
+      "type": "object"
+    },
+    "ToolEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "emitted_at": {
+          "format": "date-time",
+          "title": "Emitted At",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ToolOutcome"
+        },
+        "scan_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 1,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "tool.outcome",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "scan_id",
+        "attempt_id",
+        "seq",
+        "emitted_at",
+        "type",
+        "payload"
+      ],
+      "title": "ToolEvent",
+      "type": "object"
+    },
+    "ToolOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "call_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "result_bytes": {
+          "maximum": 1048576,
+          "minimum": 0,
+          "title": "Result Bytes",
+          "type": "integer"
+        },
+        "result_digest": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Result Digest"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "rejected",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "tool": {
+          "enum": [
+            "read_lines",
+            "search_literal",
+            "find_symbol",
+            "find_callers"
+          ],
+          "title": "Tool",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "tool",
+        "status",
+        "result_digest",
+        "result_bytes"
+      ],
+      "title": "ToolOutcome",
+      "type": "object"
+    },
+    "UsageAuthorization": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "call_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "grant_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Grant Id",
+          "type": "string"
+        },
+        "request_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Request Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "attempt_id",
+        "request_digest",
+        "grant_id"
+      ],
+      "title": "UsageAuthorization",
+      "type": "object"
+    },
+    "UsageReservation": {
+      "additionalProperties": false,
+      "properties": {
+        "call_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "finding_key": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Finding Key",
+          "type": "string"
+        },
+        "input_token_limit": {
+          "minimum": 0,
+          "title": "Input Token Limit",
+          "type": "integer"
+        },
+        "output_token_limit": {
+          "minimum": 0,
+          "title": "Output Token Limit",
+          "type": "integer"
+        },
+        "price_profile_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Price Profile Digest",
+          "type": "string"
+        },
+        "request_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Request Digest",
+          "type": "string"
+        },
+        "reserved_usd": {
+          "pattern": "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{12}$",
+          "title": "Reserved Usd",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "finding_key",
+        "request_digest",
+        "price_profile_digest",
+        "input_token_limit",
+        "output_token_limit",
+        "reserved_usd"
+      ],
+      "title": "UsageReservation",
+      "type": "object"
+    },
+    "UsageSettlement": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "settled"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "type": "null"
+              },
+              "usage": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "indeterminate",
+                  "not_dispatched"
+                ]
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "usage": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "call_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "grant_id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Grant Id",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "request_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Request Digest",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "settled",
+            "indeterminate",
+            "not_dispatched"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedUsage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "call_id",
+        "grant_id",
+        "request_digest",
+        "state",
+        "usage",
+        "reason"
+      ],
+      "title": "UsageSettlement",
+      "type": "object"
+    }
+  },
+  "$id": "urn:argus:contract:engine.event:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "discriminator": {
+    "mapping": {
+      "checkpoint": "#/$defs/CheckpointEvent",
+      "failure": "#/$defs/FailureEvent",
+      "final": "#/$defs/FinalEvent",
+      "progress": "#/$defs/ProgressEvent",
+      "tool.outcome": "#/$defs/ToolEvent",
+      "usage.authorize": "#/$defs/AuthorizationEvent",
+      "usage.reserve": "#/$defs/ReservationEvent",
+      "usage.settle": "#/$defs/SettlementEvent"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ProgressEvent"
+    },
+    {
+      "$ref": "#/$defs/FailureEvent"
+    },
+    {
+      "$ref": "#/$defs/ReservationEvent"
+    },
+    {
+      "$ref": "#/$defs/AuthorizationEvent"
+    },
+    {
+      "$ref": "#/$defs/SettlementEvent"
+    },
+    {
+      "$ref": "#/$defs/ToolEvent"
+    },
+    {
+      "$ref": "#/$defs/CheckpointEvent"
+    },
+    {
+      "$ref": "#/$defs/FinalEvent"
+    }
+  ]
+}

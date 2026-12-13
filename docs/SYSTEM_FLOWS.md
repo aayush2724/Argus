@@ -34,12 +34,12 @@ sequenceDiagram
     else New key
         API->>Source: Validate immutable committed revision
         Source-->>API: Prepared immutable source identity
-        API->>DB: TX02 lock admission/repository; recheck key/cap/readiness
+        API->>DB: TX02 lock admission/repository, then recheck key/cap/readiness
         DB->>DB: Insert scan and job for immutable commit
         DB-->>API: Commit
     end
     API-->>User: 202 with original status URL
-    Note over API,DB: Changed intent conflicts; replay never recaptures a source
+    Note over API,DB: Changed intent conflicts, and replay never recaptures a source
 ```
 
 ## 3. Job claim and execution
@@ -50,8 +50,8 @@ sequenceDiagram
     participant DB
     participant Runtime
     participant Engine
-    Worker->>DB: Acquire singleton; reconcile old executions
-    Worker->>DB: TX03 ordered ready job SKIP LOCKED; scan checks
+    Worker->>DB: Acquire singleton, reconcile old executions
+    Worker->>DB: TX03 ordered ready job SKIP LOCKED, scan checks
     DB-->>Worker: Committed attempt fence and execution identity
     Worker->>Runtime: Prepare/register unique bounded runtime
     Worker->>Runtime: Qualified runtime fencing and start
@@ -62,7 +62,7 @@ sequenceDiagram
     end
     Engine-->>Worker: Exit plus final artifact reference
     Worker->>Runtime: Verify completion/absence
-    Note over Worker,Engine: Lost fence stops grants; runtime watchdog bounds orphan lifetime
+    Note over Worker,Engine: Lost fence stops grants, runtime watchdog bounds orphan lifetime
 ```
 
 ## 4. Snapshot acquisition and sealing
@@ -74,14 +74,14 @@ sequenceDiagram
     participant Store
     participant DB
     Worker->>Ingest: Pinned immutable commit
-    Ingest->>Ingest: Safe object export; reject unsafe types/paths; bound bytes
+    Ingest->>Ingest: Safe object export, reject unsafe types/paths, bound bytes
     Ingest->>Store: Write content hashes and manifest to private temp root
-    Store->>Store: fsync files; atomic publish; fsync directory
+    Store->>Store: fsync files, atomic publish, fsync directory
     Store-->>Worker: Digest and immutable manifest
     Worker->>DB: TX10 record private per-scan snapshot identity under attempt fence
     DB-->>Worker: Frozen identity
     Worker->>Ingest: Expose read-only manifest-constrained reader
-    Note over Ingest,Store: Retry opens same bytes; missing/corrupt sealed input fails
+    Note over Ingest,Store: Retry opens same bytes, missing/corrupt sealed input fails
 ```
 
 ## 5. Deterministic scanning
@@ -112,7 +112,7 @@ sequenceDiagram
     Scanner->>Normalizer: Bounded raw scan artifact
     Normalizer->>Manifest: Check canonical locations, file membership and ranges
     Manifest-->>Normalizer: Valid locations and coverage restrictions
-    Normalizer->>Normalizer: Hash stable identity; group duplicates; sort deterministically
+    Normalizer->>Normalizer: Hash stable identity, group duplicates, sort deterministically
     Normalizer->>Report: Normalized findings, occurrences, coverage and failures
     Note over Normalizer,Report: Scanner-only findings remain untriaged
 ```
@@ -126,7 +126,7 @@ sequenceDiagram
     participant Budget
     participant Provider
     participant Evidence
-    Engine->>Context: Fixed finding/span/window policy; redact; reserve output space
+    Engine->>Context: Fixed finding/span/window policy, redact, reserve output space
     Context-->>Engine: Bounded admissible context
     Engine->>Budget: Reserve and obtain one committed grant
     Budget-->>Provider: Bound call/request-specific grant
@@ -135,7 +135,7 @@ sequenceDiagram
     Engine->>Budget: Settle known usage or preserve indeterminate bound
     Engine->>Evidence: Validate verdict, citations and support policy
     Evidence-->>Engine: Supported verdict or review/failure
-    Note over Engine,Provider: Repair/retry needs another grant within total cap; no tools in single-shot
+    Note over Engine,Provider: Repair/retry needs another grant within total cap, no tools in single-shot
 ```
 
 ## 8. Agentic investigation
@@ -173,9 +173,9 @@ sequenceDiagram
     Model->>Validator: Proposed decision and citation IDs/locations
     Validator->>Reader: Manifest membership, content hash, actual line bounds
     Reader-->>Validator: Trusted locations and redacted excerpts
-    Validator->>Validator: Remove invalid references; check graph scope and support policy
+    Validator->>Validator: Remove invalid references, check graph scope and support policy
     alt Inadequate, contradictory or missing support
-        Validator->>Validator: Downgrade to needs_review; record invalid/missing counts
+        Validator->>Validator: Downgrade to needs_review, record invalid/missing counts
     else Support meets policy
         Validator->>Validator: Keep validated decision
     end
@@ -192,11 +192,11 @@ sequenceDiagram
     participant DB
     participant Dispatcher
     Engine->>Worker: reserve(call ID, request digest, worst-case bounds)
-    Worker->>DB: TX05 check fence/caps; insert reserved
+    Worker->>DB: TX05 check fence/caps, insert reserved
     DB-->>Worker: Commit reservation
     Worker-->>Engine: Reserved status
     Engine->>Worker: authorize(call ID)
-    Worker->>DB: TX05 check current fence/cancel; one-time authorized transition
+    Worker->>DB: TX05 check current fence/cancel, one-time authorized transition
     DB-->>Worker: Commit
     Worker-->>Dispatcher: One grant (never reissued on replay)
     Dispatcher->>Dispatcher: Durably consume grant before one transmission
@@ -215,12 +215,12 @@ sequenceDiagram
     participant Journal
     participant Checkpoint
     participant Engine
-    Worker->>Runtime: Prevent late start; stop exact identity; prove absence
+    Worker->>Runtime: Prevent late start, stop exact identity, prove absence
     Worker->>Journal: Reconcile all prior authorized calls
     Journal-->>Worker: Known settlements and retained unknown bounds
     Worker->>Checkpoint: Check completed flag and all pinned identities/digests
     Checkpoint-->>Engine: Compatible completed outcomes only
-    Engine->>Engine: Revalidate citations; restart incomplete finding from initial context
+    Engine->>Engine: Revalidate citations, restart incomplete finding from initial context
     Note over Journal,Checkpoint: Usage is not reset when work is reused or repeated
 ```
 
@@ -234,15 +234,15 @@ sequenceDiagram
     participant Runtime
     Old->>DB: Last valid heartbeat/authorization
     Note over Old: Controller dies or loses DB ownership
-    New->>DB: Acquire singleton; detect expired lease/current attempt
+    New->>DB: Acquire singleton, detect expired lease/current attempt
     New->>DB: TX07 claim fenced cleanup generation
     DB-->>New: Commit cleanup ownership
-    New->>Runtime: Prevent late start; bounded stop; inspect exact identities
+    New->>Runtime: Prevent late start, bounded stop, inspect exact identities
     Runtime-->>New: Cleanup proof or uncertainty
     alt Absence proven
         New->>DB: TX08 reconcile calls, mark lost, schedule eligible retry
     else Uncertain cleanup
-        New->>DB: Retain quarantine; admission unready
+        New->>DB: Retain quarantine, admission unready
     end
     Old-->>DB: Late write rejected by fence
 ```
@@ -262,7 +262,7 @@ sequenceDiagram
         DB-->>API: Durable cancel intent
         API-->>User: 202 pending cleanup
         DB-->>Worker: Publication forbidden
-        Worker->>Worker: Stop new grants; cleanup and reconcile
+        Worker->>Worker: Stop new grants, cleanup and reconcile
         Worker->>DB: Finalize cancelled under cleanup fence
     else Publish transaction wins
         DB-->>Worker: Completed report committed
@@ -280,7 +280,7 @@ sequenceDiagram
     participant Worker
     participant DB
     participant API
-    Engine->>Files: Assemble/freeze report; durable atomic write
+    Engine->>Files: Assemble/freeze report, durable atomic write
     Engine-->>Worker: Successful exit and final reference
     Worker->>Files: Single constrained bounded read
     Worker->>Worker: Hash/validate same bytes and completion proof
@@ -288,8 +288,8 @@ sequenceDiagram
     DB-->>Worker: Commit completed
     API->>DB: Query frozen report document
     DB-->>API: Immutable validated data
-    API->>API: JSON/Markdown/SARIF render; ETag actual bytes
-    Note over DB,API: Unknown accounting remains visible; manual retention status is separate
+    API->>API: JSON/Markdown/SARIF render, ETag actual bytes
+    Note over DB,API: Unknown accounting remains visible, manual retention status is separate
 ```
 
 ## 15. Official SastBench execution
@@ -300,7 +300,7 @@ sequenceDiagram
     participant Adapter
     participant Engine
     participant Tools
-    Scorer->>Scorer: Group by repository/commit; hold labels outside analyzer
+    Scorer->>Scorer: Group by repository/commit, hold labels outside analyzer
     Scorer->>Adapter: Health then preprocess once per group
     Adapter->>Tools: Qualify exported history-free snapshot/tool boundary
     loop Official admissible to_analyzer payload per finding
@@ -311,7 +311,7 @@ sequenceDiagram
         Adapter-->>Scorer: Official prediction mapping and response
     end
     Scorer->>Scorer: Official metrics plus preserved error coverage audit
-    Note over Scorer,Tools: No API/UI/PostgreSQL dependency; bundled smoke remains a separate original M0 gate
+    Note over Scorer,Tools: No API/UI/PostgreSQL dependency, original bundled smoke follows M6 topology qualification
 ```
 
 ## 16. Evaluation summary import
@@ -327,7 +327,7 @@ sequenceDiagram
     Importer->>Validator: Schema/digest/count/metric/fingerprint validation
     Validator-->>Importer: Valid summary or rejection
     Importer->>DB: TX12 external key/digest replay and atomic summary insert
-    DB-->>Importer: New ID or identical no-op; different digest conflicts
+    DB-->>Importer: New ID or identical no-op, different digest conflicts
     UI->>DB: Read imported summaries and declared comparison factors
     DB-->>UI: Metrics, undefined reasons and compatibility
     Note over Importer,UI: No arbitrary archive extraction, URL fetch, pickle or inference
@@ -370,7 +370,7 @@ stateDiagram-v2
     reserved --> not_dispatched: no grant ever issued and absence proven
     authorized --> settled: validated usage
     authorized --> indeterminate: ambiguous dispatch/result
-    indeterminate --> indeterminate: retained bound; retain unresolved bound
+    indeterminate --> indeterminate: retained bound, retain unresolved bound
     settled --> settled: no new grant
     not_dispatched --> [*]
 ```

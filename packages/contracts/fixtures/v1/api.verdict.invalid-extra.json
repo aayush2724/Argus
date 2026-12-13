@@ -1,0 +1,12 @@
+{
+  "__unsupported_contract_field__": true,
+  "schema_version": "1.0",
+  "verdict": {
+    "confidence_reason": "policy_overrode_proposal",
+    "decision": "needs_review",
+    "decision_confidence": null,
+    "evidence": [],
+    "positive_score": null,
+    "summary": "The required precondition was not established."
+  }
+}

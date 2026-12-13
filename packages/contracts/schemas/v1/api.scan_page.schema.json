@@ -1,0 +1,180 @@
+{
+  "$defs": {
+    "AccountingSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_total_usd": {
+          "anyOf": [
+            {
+              "pattern": "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Actual Total Usd"
+        },
+        "coverage": {
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ],
+          "title": "Coverage",
+          "type": "string"
+        },
+        "known_subtotal_usd": {
+          "pattern": "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{12}$",
+          "title": "Known Subtotal Usd",
+          "type": "string"
+        },
+        "retained_bound_usd": {
+          "pattern": "^(?:0|[1-9][0-9]{0,11})\\.[0-9]{12}$",
+          "title": "Retained Bound Usd",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "unknown_calls": {
+          "minimum": 0,
+          "title": "Unknown Calls",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "known_subtotal_usd",
+        "actual_total_usd",
+        "unknown_calls",
+        "retained_bound_usd",
+        "coverage"
+      ],
+      "title": "AccountingSnapshot",
+      "type": "object"
+    },
+    "ScanStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "accounting": {
+          "$ref": "#/$defs/AccountingSnapshot"
+        },
+        "cancel_requested": {
+          "title": "Cancel Requested",
+          "type": "boolean"
+        },
+        "completed_count": {
+          "minimum": 0,
+          "title": "Completed Count",
+          "type": "integer"
+        },
+        "id": {
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "next_eligible_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Next Eligible At"
+        },
+        "phase": {
+          "maxLength": 64,
+          "title": "Phase",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "running",
+            "retry_wait",
+            "cleanup",
+            "completed",
+            "failed",
+            "cancelled"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "total_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Total Count"
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "state",
+        "phase",
+        "completed_count",
+        "total_count",
+        "cancel_requested",
+        "next_eligible_at",
+        "accounting"
+      ],
+      "title": "ScanStatus",
+      "type": "object"
+    }
+  },
+  "$id": "urn:argus:contract:api.scan_page:1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ScanStatus"
+      },
+      "maxItems": 100,
+      "title": "Items",
+      "type": "array"
+    },
+    "next_cursor": {
+      "anyOf": [
+        {
+          "maxLength": 2048,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Next Cursor"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "items",
+    "next_cursor"
+  ],
+  "title": "ScanPage",
+  "type": "object"
+}

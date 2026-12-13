@@ -1,17 +1,69 @@
 # SastBench smoke preparation
 
-This is an offline preparation, not an executable official CLI harness. Do not run
+This is an offline preparation with a separately identified compatibility smoke. Do not run
 the upstream CLI on either existing Docker context. It has broad startup cleanup,
 passes host environment into workers, and may leave a container after a failure.
-No runtime isolation or Docker cleanup implementation has been verified.
+Official-evaluator isolation and cleanup still require qualification.
 
-**Current M0 checkpoint on CachyOS.** Resume with the [offline container
-isolation gate](#proposed-next-gate-one-offline-container-isolation-test).
-The Fedora commands and results below are historical evidence. Establish a
-disposable runtime and verify the exact fixture archive for the new environment
-before attempting the gate. The Python-first application and its PostgreSQL
-worker are outside the official evaluator path.
-See the [disposable VM runbook](vm/README.md) for host provisioning and staging.
+The [D07 amendment](../docs/ADR-004-execution-contracts.md#owner-approved-amendment-to-d07--2026-12-13) schedules the original bundled-analyzer smoke and topology qualification in M6. The quarantined wheelhouse stays excluded from execution.
+
+**Current M0 checkpoint on CachyOS.** The disposable Ubuntu VM staging gate
+passed, followed by the [Ubuntu BusyBox baseline](vm/BUSYBOX_GATE.md) and Q06
+product isolation. The pinned evaluator checkout and dataset have been
+verified. Run the [inert Q07 rehearsal](../docs/M0_RUNTIME_QUALIFICATION.md#q07-evaluator-isolation)
+before qualifying the actual pinned evaluator topology. That rehearsal passed.
+The Fedora commands below are historical evidence.
+
+## Bundled oneshot dependency decision
+
+The pinned agent declares `dspy-ai>=2.4.0`. Verified wheel metadata resolves
+`dspy-ai==3.5.0` → `dspy==3.5.0`, which requires both `diskcache>=5.6.0`
+and `orjson>=3.9.0` without extras. They resolve to the flagged releases
+`diskcache==5.6.3` and `orjson==3.13.0`. Current PyPI metadata still reports
+these releases as latest, and the recorded advisories publish no fixed release.
+The candidate wheelhouse remains quarantined.
+
+DiskCache is imported by DSPy's default disk-cache initialization before the
+agent applies its `no_cache` option. DSPy defaults to restricted
+deserialization, and a fresh private cache would reduce exposure to existing
+cache data. Neither control removes the dependency or establishes safety for
+all cache paths. Orjson is imported by the cache module independently, and
+DSPy also uses it to load saved state. The saved-state load sites have no
+established call path from the pinned oneshot flow. Other affected operations
+and inputs remain unqualified. Disabling one cache tier does not remove the
+other package. A reviewed DSPy release with upstream fixes is the comparable
+path. A cache/serializer fork or a stdlib rewrite would need its own dependency
+metadata, behavioral tests and labeled experiment.
+
+## Inert compatibility smoke
+
+`sastbench-compatibility.sha256` records the two reviewed local Python files.
+The runner also checks the exact pinned committed task bytes before executing
+them. It replaces Celery and Docker utility calls with local test adapters,
+uses a synthetic history-free snapshot, rejects unexpected mount and credential
+requests, and sends the original task payload over real loopback HTTP to the
+inert analyzer. Scoring comparisons stay in the upstream task. The smoke
+checks a per-finding HTTP error, an unhealthy startup where stock task cleanup
+is skipped, and an attempt to forward a synthetic credential. An outer
+context closes the exact owned listener and checks an independent listener
+survives. It neither builds nor loads images.
+
+From the repository root on CachyOS:
+
+```bash
+sha256sum --strict --check benchmarks/sastbench-compatibility.sha256
+env -i PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 timeout -k 3s 20s \
+  python3 -B benchmarks/probe_sastbench_protocol.py /tmp/argus-sastbench-m0
+```
+
+Require `ARGUS_SASTBENCH_INERT_COMPATIBILITY_OK`. This is task-level protocol
+and failure evidence only. No original analyzer files were modified. Scores
+from synthetic inputs have no model-performance meaning. For an actual run,
+the reviewed launch still needs an immutable no-build image, a read-only
+tracked export, credential-free configuration and endpoint allowlists, and
+exact container/network/volume ownership with teardown in an outer cleanup
+owner. Preserve the original scorer, repository grouping and payload when
+making those changes.
 
 ## Docker review and proposed patch
 

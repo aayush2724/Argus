@@ -1,0 +1,21 @@
+{
+  "domain": "argus.contract.test",
+  "version": "argus-canonical-json-v1",
+  "valid": [
+    {
+      "input": "{\"ν\": 3, \"label\": \"café\", \"items\": [3, 1, null, true], \"decimal\": \"0.100000000000\"}",
+      "canonical": "{\"decimal\":\"0.100000000000\",\"items\":[3,1,null,true],\"label\":\"café\",\"ν\":3}",
+      "digest": "sha256:11d6e678c8dd6d5aa437737dc4f012d8a8a4ae49e0132eef10063f749054f7c3"
+    },
+    {
+      "input": "{\"label\":\"cafe\u0301\",\"decimal\":\"0.100000000000\",\"ν\":3,\"items\":[3,1,null,true]}",
+      "canonical": "{\"decimal\":\"0.100000000000\",\"items\":[3,1,null,true],\"label\":\"cafe\u0301\",\"ν\":3}",
+      "digest": "sha256:afa84db1f722cae0f7fb7ae87c2a49ac8c4e85c3adb28011f8381ea1491bc6f9"
+    }
+  ],
+  "invalid": [
+    {"input": "{\"outer\":{\"a\":1,\"a\":2}}", "reason": "duplicate key"},
+    {"input": "{\"price\":NaN}", "reason": "nonfinite number"},
+    {"input": "{\"price\":0.1}", "reason": "non-integer number"}
+  ]
+}

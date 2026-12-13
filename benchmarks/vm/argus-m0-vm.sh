@@ -91,7 +91,8 @@ case "${1:-}" in
         xorriso -as mkisofs -quiet -R -V ARGUS_PROVISION -graft-points \
             -o "$seed/guest-provision.iso" \
             "provision.sh=$helpers/argus-m0-guest-provision.sh" \
-            "argus-m0-sshd.conf=$helpers/argus-m0-sshd.conf" "staging-key.pub=$vm/staging-key.pub"
+            "argus-m0-sshd.conf=$helpers/argus-m0-sshd.conf" "repair.sh=$helpers/argus-m0-guest-repair.sh" \
+            "staging-key.pub=$vm/staging-key.pub"
         log=$(mktemp -- "$vm/provision.XXXXXXXX.log")
         printf -v proxy_cmd '%q' "$helpers/argus-acquisition-proxy.py"
         (launch -display gtk,gl=off,clipboard=off -serial "file:$log" \
@@ -117,6 +118,25 @@ case "${1:-}" in
         fi
         printf 'Provisioning marker received. SSH host identity pinned.\n'
         ;;
+    repair)
+        cd -- "$vm"
+        test -f guest.qcow2
+        test ! -e base.qcow2
+        test -r /dev/kvm
+        test -w /dev/kvm
+        qemu-img check -q -f qcow2 guest.qcow2
+        seed=$(mktemp -d -- "$vm/repair.XXXXXXXX")
+        trap 'rm -f -- "$seed/repair.iso"; rmdir -- "$seed"' EXIT
+        xorriso -as mkisofs -quiet -R -V ARGUS_REPAIR -graft-points \
+            -o "$seed/repair.iso" "repair.sh=$helpers/argus-m0-guest-repair.sh" \
+            "argus-m0-sshd.conf=$helpers/argus-m0-sshd.conf"
+        printf 'Offline repair console. Boot limit: 10 minutes.\n'
+        export -f launch
+        timeout --kill-after=10s 10m bash -ec \
+            'launch -display gtk,gl=off,clipboard=off -serial "file:$2" -nic none -no-reboot \
+                -drive file=guest.qcow2,format=qcow2,if=virtio -cdrom "$1" -boot order=c' \
+            bash "$seed/repair.iso" "$seed.serial.log"
+        ;;
     install|offline)
         cd -- "$vm"
         test -f guest.qcow2
@@ -132,8 +152,8 @@ case "${1:-}" in
     seal)
         cd -- "$vm"
         test -s known_hosts
-        sha256sum --strict --check live-verified.sha256
-        qemu-img check -q -f qcow2 guest.qcow2
+        timeout 120s sha256sum --strict --check live-verified.sha256
+        timeout 120s qemu-img check -q -f qcow2 guest.qcow2
         mv -T --update=none-fail -- guest.qcow2 base.qcow2
         chmod a-w -- base.qcow2
         ;;
@@ -142,13 +162,13 @@ case "${1:-}" in
         test -f base.qcow2
         test ! -w base.qcow2
         run=$(mktemp -d -- "$vm/run.XXXXXXXX")
-        if ! qemu-img create -q -f qcow2 -F qcow2 -b "$vm/base.qcow2" "$run/guest.qcow2"; then
+        if ! timeout 30s qemu-img create -q -f qcow2 -F qcow2 -b "$vm/base.qcow2" "$run/guest.qcow2"; then
             rmdir -- "$run"
             exit 1
         fi
         printf '%s\n' "$run"
         ;;
-    stage|stage-headless|upload-fixture|offline-run)
+    stage|stage-headless|upload-fixture|offline-run|busybox-offline|product-offline|evaluator-offline|ownership-offline)
         caller_dir=$PWD
         run=$(realpath -e -- "${2:?Supply the run directory printed by new}")
         if [[ ${run%/*} != "$vm" || ${run##*/} != run.* ]]; then
@@ -162,7 +182,14 @@ case "${1:-}" in
             stage|stage-headless)
                 display=none
                 if [[ $1 == stage ]]; then display=gtk,gl=off,clipboard=off; fi
-                launch -display "$display" -serial none \
+                extra=()
+                if [[ $1 == stage-headless && ${3:-} == verify ]]; then
+                    extra=(-qmp unix:qmp.sock,server=on,wait=off -no-reboot)
+                    serial=file:serial.log
+                else
+                    serial=none
+                fi
+                launch -display "$display" -serial "$serial" "${extra[@]}" \
                     -nic "user,model=virtio-net-pci,mac=$nic_mac,restrict=on,hostfwd=tcp:127.0.0.1:$ssh_port-:22" \
                     -drive file=guest.qcow2,format=qcow2,if=virtio
                 ;;
@@ -192,6 +219,76 @@ rename fixture.tar.part fixture.tar
 rename fixture.sha256.part fixture.sha256
 SFTP
                 ;;
+            busybox-offline|product-offline|evaluator-offline|ownership-offline)
+                gate=argus-m0-ownership.sh
+                args=()
+                prefix=ownership
+                qmp=()
+                if [[ $1 == busybox-offline || $1 == product-offline || $1 == evaluator-offline ]]; then
+                    archive=${3:?Supply the host-verified BusyBox archive path}
+                    digest=${4:?Supply the independently recorded archive SHA-256}
+                    [[ $digest =~ ^[0-9a-f]{64}$ ]]
+                    if [[ $archive != /* ]]; then archive="$caller_dir/$archive"; fi
+                    test -f "$archive" && test ! -L "$archive" || exit 1
+                    test "$(stat -c %s -- "$archive")" -lt 104857600
+                    actual=$(timeout -k 2s 30s sha256sum <"$archive")
+                    if [[ ${actual%% *} != "$digest" ]]; then
+                        echo 'Host archive does not match the supplied SHA-256.' >&2
+                        exit 1
+                    fi
+                    gate=argus-m0-busybox.sh
+                    args=("$digest")
+                    prefix=busybox
+                    if [[ $1 == product-offline ]]; then
+                        args+=(product)
+                        prefix=product
+                    elif [[ $1 == evaluator-offline ]]; then
+                        args+=(evaluator)
+                        prefix=evaluator
+                    fi
+                elif [[ ${3:-} == recovery ]]; then
+                    gate=argus-m0-ownership-recovery.sh
+                    prefix=ownership-recovery
+                elif [[ ${3:-} == abrupt-cut || ${3:-} == abrupt-resume ]]; then
+                    gate=argus-m0-ownership-recovery.sh
+                    args=("$3")
+                    prefix="ownership-${3}"
+                elif [[ -n ${3:-} ]]; then
+                    printf 'Unknown ownership probe mode.\n' >&2
+                    exit 2
+                fi
+                test -f "$vm/base.qcow2"
+                test ! -w "$vm/base.qcow2"
+                timeout 30s qemu-img info --backing-chain --output=json -f qcow2 guest.qcow2 |
+                    jq -e --arg base "$vm/base.qcow2" 'length == 2 and .[0]["full-backing-filename"] == $base and .[1].filename == $base' >/dev/null
+                seed=$(mktemp -d -- "$run/media.XXXXXXXX")
+                trap 'rm -f -- "$seed/gate.iso" "$seed/qmp.sock"; rmdir -- "$seed"' EXIT
+                log=$(mktemp -- "$run/$prefix-serial.XXXXXXXX.log")
+                bash "$helpers/argus-m0-gate-media.sh" "$seed/gate.iso" \
+                    "$helpers/$gate" "${args[@]}"
+                printf 'Offline console; private serial log: %s\n' "$log"
+                export -f launch
+                if [[ ${3:-} == abrupt-cut && $1 == ownership-offline ]]; then
+                    qmp=(-qmp "unix:$seed/qmp.sock,server=on,wait=off")
+                fi
+                boot=(timeout --kill-after=15s 10m bash -ec
+                    'log=$1; iso=$2; shift 2
+                     launch -display gtk,gl=off,clipboard=off -serial "file:$log" -nic none -no-reboot \
+                        -drive file=guest.qcow2,format=qcow2,if=virtio -cdrom "$iso" -boot order=c "$@"'
+                    bash "$log" "$seed/gate.iso" "${qmp[@]}")
+                if ((${#qmp[@]})); then
+                    "${boot[@]}" &
+                    guest_pid=$!
+                    if ! python3 -I "$helpers/argus-m0-qmp-cut.py" "$log" "$seed/qmp.sock" | tee "$log.cut"; then
+                        echo 'Abrupt-cut proof failed. Power off the guest normally and preserve the evidence.' >&2
+                        wait "$guest_pid" || true
+                        exit 1
+                    fi
+                    wait "$guest_pid"
+                else
+                    "${boot[@]}"
+                fi
+                ;;
             offline-run)
                 log=$(mktemp -- "$run/serial.XXXXXXXX.log")
                 printf 'Offline serial log: %s\n' "$log"
@@ -203,7 +300,7 @@ SFTP
         esac
         ;;
     *)
-        printf 'Usage: %s prepare|reuse-media|install|offline|provision|seal|new|stage RUN|stage-headless RUN|upload-fixture RUN ARCHIVE SHA256|offline-run RUN\n' "$0" >&2
+        printf 'Usage: %s prepare|reuse-media|install|offline|provision|repair|seal|new|stage RUN|stage-headless RUN|upload-fixture RUN ARCHIVE SHA256|offline-run RUN|busybox-offline RUN ARCHIVE SHA256|product-offline RUN ARCHIVE SHA256|evaluator-offline RUN ARCHIVE SHA256|ownership-offline RUN [recovery|abrupt-cut|abrupt-resume]\n' "$0" >&2
         exit 2
         ;;
 esac
