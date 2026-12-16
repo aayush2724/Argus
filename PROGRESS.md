@@ -2,7 +2,15 @@
 
 ## Current state
 
-**M0 COMPLETE under the amended acceptance scope.** M1 has not started and awaits implementation approval. The owner approved deferring November generator feasibility to M8 and accepting pinned-task compatibility and the inert evaluator rehearsal for G03. Official CLI integration is assigned to later milestones. The original bundled analyzer remains quarantined pending M6 topology qualification and smoke. See [ADR-004](docs/ADR-004-execution-contracts.md#owner-approved-m0-closure-decisions--2026-12-13).
+**M0 COMPLETE under the amended acceptance scope.** **M1 IN PROGRESS.** Phase 1 slice 1 (immutable Git snapshot ingestion) is implemented; Phase 1 is not complete and G07 has not passed. The owner approved deferring November generator feasibility to M8 and accepting pinned-task compatibility and the inert evaluator rehearsal for G03. Official CLI integration is assigned to later milestones. The original bundled analyzer remains quarantined pending M6 topology qualification and smoke. See [ADR-004](docs/ADR-004-execution-contracts.md#owner-approved-m0-closure-decisions--2026-12-13).
+
+## M1 Phase 1 slice 1: immutable snapshot ingestion · 2026-12-16
+
+Implemented `engine/argus/snapshot` (standard library and system Git only; no new dependencies, locks unchanged). A full commit ID from an operator-approved local source is exported by walking raw Git objects with a fresh environment, no system/global config, no replace objects, lazy fetch or hooks, into a private per-scan snapshot. Unsafe entries reject the whole export, binary/non-UTF-8/oversized files are listed exclusions, bounds come from CAPACITY_OPERATIONS, publication is fsynced and atomic no-replace, and retries re-verify every file against the recorded digest. Missing or corrupt sealed input is terminal.
+
+Evidence: 66 engine tests passed locally (Python 3.14 local environment), including symbolic/abbreviated/missing/non-commit IDs, unapproved and redirected sources, `.git` aliases, traversal, separators inside entry names, control/invalid UTF-8 names, case/NFC and file/directory collisions, symlinks, gitlinks, non-canonical modes, hook/filter/config execution canaries, replace refs, entry/byte/path/depth/manifest/wall-time limits with no partial output, a staging symlink race, tampered and forged snapshots, working-tree and history changes after sealing, and pinned golden commit/digest. Ruff, mypy strict and `benchmarks/check-development.sh` passed locally; CI now runs the engine tests.
+
+Not established: ingestion process isolation and resource bounds, read-only consumer mounts, scoped cleanup of interrupted staging directories, `objects/pack` symlink inspection, and fenced persistence of the recorded digest (M4). Path byte/depth bounds (1,024/64) and including `source_id`/`wall_seconds` in the digest await owner review. Scanner integration has not started.
 
 ## Amended M0 acceptance audit · 2026-12-13
 

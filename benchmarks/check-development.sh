@@ -16,5 +16,6 @@ timeout -k 3s 45s "$api" -m pytest -q -p no:cacheprovider
 
 cd "$repo/engine"
 "$engine" -m argus status
-"$engine" -m ruff check --no-cache argus
-"$engine" -m mypy --cache-dir=/dev/null argus
+timeout -k 3s 60s "$engine" -m pytest -q -p no:cacheprovider
+"$engine" -m ruff check --no-cache argus tests
+"$engine" -m mypy --cache-dir=/dev/null argus tests

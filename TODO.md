@@ -1,6 +1,6 @@
 # Argus implementation checklist
 
-M0 is complete. M1 is planned and awaits implementation approval. [Revision 5](PLAN.md#4-milestones-and-acceptance-gates) defines dependencies, costs and demo evidence. Record completed acceptance tests, artifacts and measured costs in [PROGRESS.md](PROGRESS.md).
+M0 is complete. M1 is IN PROGRESS: Phase 1 has started and is not complete. [Revision 5](PLAN.md#4-milestones-and-acceptance-gates) defines dependencies, costs and demo evidence. Record completed acceptance tests, artifacts and measured costs in [PROGRESS.md](PROGRESS.md).
 
 The [design package](docs/README.md) proposes findings R01–R15, gates G01–G14, requirements REQ-01–REQ-36 and tests T-01–T-36/C01–C18 as supporting analysis. The [D07 amendment](docs/ADR-004-execution-contracts.md#owner-approved-amendment-to-d07--2026-12-13) moves the bundled-analyzer smoke and its actual topology qualification to M6. The [closure decisions](docs/ADR-004-execution-contracts.md#owner-approved-m0-closure-decisions--2026-12-13) align G03 with the amended roadmap and move November feasibility to M8.
 
@@ -23,11 +23,16 @@ The [design package](docs/README.md) proposes findings R01–R15, gates G01–G1
 
 ## M1 · Deterministic scanner
 
-**P0 · M0 prerequisite met. Implementation awaits approval.**
+**P0 · M0 prerequisite met. IN PROGRESS: Phase 1 slice 1 (immutable snapshot ingestion) implemented; Phase 1 not complete.**
 
 First implementation plan and acceptance checks: [M1 deterministic scanner](docs/M1_IMPLEMENTATION_PLAN.md).
 
-- [ ] Build snapshot ingestion, pinned offline Semgrep execution and normalized finding IDs.
+- [x] Phase 1 slice 1: immutable Git snapshot ingestion with deterministic manifests, adversarial fixtures and retry verification (in-process; see open items below).
+- [ ] Phase 1: run ingestion inside the bounded isolated ingestion process and provide read-only snapshot mounts to consumers.
+- [ ] Phase 1: scoped cleanup of interrupted `.staging-*` exports.
+- [ ] Phase 1: pinned offline Semgrep execution through the qualified product boundary, with containment and scoped-cleanup qualification.
+- [ ] Phase 1 learning checkpoint and owner approval before Phase 2.
+- [ ] Phase 2: normalized finding IDs and deduplication.
 - [ ] Add scan CLI, basic reports, SARIF round-trip and recorded product filters.
 - [ ] Test redaction and report scanner scope and omissions.
 - [ ] Verify expected findings, resource bounds and isolation on inert fixtures.
