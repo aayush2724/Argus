@@ -2,7 +2,210 @@
 
 ## Current state
 
-**M0 COMPLETE under the amended acceptance scope.** **M1 IN PROGRESS.** Phase 1 slice 1 (immutable Git snapshot ingestion) is implemented; Phase 1 is not complete and G07 has not passed. The owner approved deferring November generator feasibility to M8 and accepting pinned-task compatibility and the inert evaluator rehearsal for G03. Official CLI integration is assigned to later milestones. The original bundled analyzer remains quarantined pending M6 topology qualification and smoke. See [ADR-004](docs/ADR-004-execution-contracts.md#owner-approved-m0-closure-decisions--2026-12-13).
+**M0 COMPLETE under the amended acceptance scope.** **M1 IN PROGRESS.** Phase 1 final hardening is implemented and locally qualified on the operator's user manager. Phase 1 is **qualified on the dedicated account**: option C and the fixture-only host runtime are implemented and qualified as `argus-runner`; the Phase 1 checkpoint awaits commit approval. Phase 2 has not started and G07 has not passed. The owner approved deferring November generator feasibility to M8 and accepting pinned-task compatibility and the inert evaluator rehearsal for G03. Official CLI integration is assigned to later milestones. The original bundled analyzer remains quarantined pending M6 topology qualification and smoke. See [ADR-004](docs/ADR-004-execution-contracts.md#owner-approved-m0-closure-decisions--2026-12-13).
+
+## M1 Phase 1: option C, fixture-only host runtime and final provisioning package · 2026-12-17
+
+**Implemented (nothing privileged run; nothing committed):**
+- **Fixture-only host runtime:** `argus/runtime/data/host-fixtures.json` (root-owned once deployed) lists the reviewed fixture commits and scan content digests. `seal_snapshot_isolated` and `run_semgrep` refuse anything else with `untrusted_requires_vm`. There is no caller flag, and tests rebuild every listed fixture to catch drift. In-process `seal_snapshot` is asserted unreachable from engine code.
+- **Option C:** `argus/runtime/identity.py` resolves the identity from the deployment file and the subordinate-ID files, as `subordinate` (host ID 231070) or `account`. The configured account without exactly its range is refused, never downgraded. `run_bounded` helper-stages a user and mount namespace outside the unit, enters it with `nsenter --setuid/--setgid 65534`, refuses writable host binds, and requires every cgroup process to carry the exact host UID/GID. Gate identification moved to `/proc/<pid>/fdinfo` (readable across UIDs). The identity is in the execution digest (`argus.execution-config.v2`).
+- **Fixes found on the way:** bwrap-created bind parents are now `0755` (the parent verifies the held view across UIDs); gate and spool fds are closed on launch failure.
+- **Package:** `deploy/build-artifacts.sh` adds `wheels.tar` (22 lock-pinned wheels fetched unprivileged by `deploy/fetch_wheels.py`, hash-checked against `uv.lock`), `requirements.txt` and `provision.sh`, with one `SHA256SUMS` pin. `deploy/provision.sh` is fail-closed with a creation ledger and exact-resource rollback.
+
+**Checks:** `ARGUS_REQUIRE_LIVE=1`: 184 passed, 0 skipped. Option C (operator range ID 165535) rehearsed through the whole live suite and the `oom` tests (passed). The OOM tests were rerun because the launch chain changed (`nsenter` is now the unit's main process). Ruff and strict mypy clean; local CI 175 passed, 9 skipped (no artifact). Unprivileged rehearsal: preflight, provision, deploy (wrong pin refused), verify, qualify, qualify --oom, rollback, rollback-verify. After it: 0 argus units, 12 Podman containers, no process at 165535.
+
+**Operator qualification (owner-run, 2026-12-17):** account provisioned, release deployed and verified; as `argus-runner` in option C mode, 184 live tests passed (0 skipped, 43.21 s) and both `oom` tests passed (1.36 s). No units, workload processes or scratch directories remained, and Podman was unchanged. A first qualification run passed its tests but failed cleanup (read-only sealed snapshots); `provision.sh` now restores owner write inside its own scratch directory after the tests, and the final bundle includes it. The host runtime stays trusted-fixture-only; VM-backed execution remains mandatory for untrusted repositories.
+
+## M1 Phase 1: owner runtime decisions and reviewed deployment · 2026-12-17
+
+**Owner decisions:**
+- Option C (dedicated subordinate range for workloads) is approved.
+- Untrusted repositories require VM-backed execution.
+- The restricted host runtime is for trusted development fixtures only.
+- No equivalence with M0 isolation is claimed.
+
+**Preflight (unprivileged, read-only):**
+- `argus-runner` and all target paths are absent.
+- `getsubids` shows only `aayush27 100000 65536` (uid and gid).
+- Nothing overlaps `165536-231071`; no process uses the range, and no file in `/tmp`, `/var/tmp` or the operator's home does. The privileged whole-tree check is part of the owner's preflight.
+
+**Deployment:**
+- `engine/deploy/build-artifacts.sh` replaces the broad `rsync`. It builds two deterministic, root-owned-metadata archives from the exact Git file set (regular files only; no `.venv` or caches) and the hash-verified Semgrep artifact, plus digests, a per-file listing and the source state.
+- Root verifies pinned digests on its own staging copy, extracts without overwriting, and runs `tar --compare` against the archives.
+- The venv is recreated with `uv sync --locked --no-build` from the system `uv`.
+- Rollback removes only the enumerated resources and is verified against preflight snapshots of `/etc/subuid`, `/etc/subgid` and the Podman container list.
+
+**Rehearsal (unprivileged):**
+- Two builds gave identical digests.
+- Scratch extraction: `tar --compare` matched apart from ownership.
+- `uv sync` wrote nothing outside its cache.
+- Artifact verification passed.
+- `ARGUS_REQUIRE_LIVE=1` from the deployed copy: 165 passed, 0 skipped; no units left.
+- Finding: the artifact root must be `0555`; step 4 sets it.
+
+**Host-state note:** `redis-shim` (a `redis:7-alpine` container started with auto-removal) was removed with its anonymous volume at 01:28:20, in the same second the user session shut down for the reboot. Neither Argus nor this work touched it. The 12 `translog-*` containers are intact.
+
+## M1 Phase 1: final hardening and runtime qualification review · 2026-12-17
+
+**1. Snapshot completeness (object relay).**
+- The ingestion worker no longer writes anything on the host. It relays the approved commit, every tree and every referenced blob as one framed stdout stream (`argus.snapshot.relay`, format `argus-objects/1`).
+- The parent spools that stream under an exact cap. After proven cleanup, it:
+  - verifies every object hash
+  - walks the trees itself from the approved commit ID with the shared walker
+  - applies `_plan` and classifies blobs from verified bytes
+  - writes, publishes and verifies the snapshot itself
+- The staged-export path (`stage_export`, `import_staged`, worker locks) was removed.
+- Adversarial stream tests refuse every case with `snapshot_corrupt`:
+  - omitted blob
+  - altered bytes under the original ID
+  - substituted blob with its own ID
+  - tree entry dropped and tree rehashed
+  - forged commit
+  - extra, duplicate or truncated object
+  - trailing data
+- A worker sends no labels, so binary content is still excluded by the parent. A worker error frame can only fail the export.
+- The spool stays writable by the workload's UID until option C. The parent therefore hashes every object again when it reads it for use. A same-length rewrite of a blob or tree after indexing is refused (tests fail without the re-hash and pass with it).
+- Relay and in-process exports reach identical verdicts in all eight limit profiles: default, `max_text_file_bytes=4` (two digests), and five distinct `limit_exceeded` causes. A SHA-256 repository also round-trips.
+
+**2. Manifest format.** No change is needed; it stays v2. The relay-built inert fixture equals the existing golden manifest and content digests, so there is no compatibility impact.
+
+**3. Disk and scratch bounds.**
+- Enforced:
+  - the worker has no host write path (escape probe: `/out`, source and snapshots give `ENOENT`/`EROFS`; scratch writable)
+  - tmpfs scratch, with `ENOSPC` tested
+  - the exact relay spool cap (`OUTPUT_LIMIT` maps to `limit_exceeded`; live test)
+  - a tree-bytes bound (`max_manifest_bytes`) applied on every path
+  - parent writes bounded by verified limits
+  - `ENOSPC` while building gives `output_failure` with nothing published (test)
+- Advisory only: the `statvfs` admission check, which needs about 1.06 GiB at defaults.
+- Runtime: the spool fd is never closed while its writer thread is alive, so a late write cannot land on a reused descriptor.
+- Relay ingestion peak: 14.1 MiB (2 × 1.9 MB files).
+
+**4–5. Account, shared UID and M0 comparison.**
+- Under the current runtime, `newuidmap` fails under `NoNewPrivileges` ("Could not set caps").
+- A trusted-parent user namespace plus `nsenter --setuid 65534` before the unchanged bwrap ran every unit process as subordinate host UID 165535. Observed: `CapEff 0`, `NoNewPrivs 1`, `Seccomp 2`, nested user namespaces refused, and parent `/proc/<pid>/root`/`wchan`/`fd` access intact. This was an unprivileged spike with the operator's range; no files were written.
+- Recommended: option C, a dedicated range `165536-231071` for `argus-runner`.
+- Comparison with Q06, from the harness flags and the serial log's `docker info`:
+  - Matched: `--cap-drop ALL`, `no-new-privileges`, read-only root and snapshot, no network and limits.
+  - Weaker on the host: a shared host kernel instead of a VM; a systemd deny-list instead of Docker's builtin allow-list seccomp profile (`seccomp Profile: builtin`, no override); and no LSM (host LSMs are `capability,landlock,lockdown,yama,bpf`, whereas Q06 had AppArmor).
+  - No equivalence is claimed.
+
+**6. Commands.** Exact preflight, provisioning (base and option C), verification, qualification and rollback are in `engine/README.md`. None has been run.
+
+**7–9. Qualification and host state.**
+- `ARGUS_REQUIRE_LIVE=1`, real HOME, two consecutive runs: 162 passed, 0 skipped, 2 `oom` deselected (about 40 s each).
+- OOM tests were not rerun: the runtime change touched stdout capture and `OUTPUT_LIMIT` detection only, not memory-outcome classification.
+- Ruff clean; strict mypy: 25 files, no issues; `git diff --check` clean.
+- Local CI (clean HOME) exited 0: 153 passed, 9 skipped (live Semgrep without the artifact; not counted as qualification).
+- Host state: 0 `argus-*` units; 13 podman containers and images unchanged; no privileged command run; no host setting changed.
+- Evidence outside Git: `~/.local/share/argus/evidence/m1-phase1-20261216T194250/` (`relay-live-runs.log`, `relay-local-ci.log`, `relay-peak.log`, `uid-separation-spike.md`).
+
+**Remaining limitations:**
+- no VM kernel boundary; deny-list seccomp and no LSM, both weaker than Q06
+- a genuine mid-blob source fault is reported as `snapshot_corrupt`; it still fails closed
+- the workload UID equals the operator (today) or the store owner (option A) until option C is implemented and qualified
+- deny-list seccomp
+- unpinned host glibc
+- advisory disk admission and no store quota
+- digest persistence (M4)
+- hosted CI skips live tests
+
+## M1 Phase 1: security fixes, syscall policy and runtime account plan · 2026-12-16
+
+**OOM notification investigation (accepted by the owner).** The desktop "Memory Shortage Avoided" notification came from my deliberate 48 MiB scanner fault-injection test. It was a cgroup-local kernel OOM kill (`CONSTRAINT_MEMCG`) in `argus-scan-0d0ad117…`. systemd-oomd took no action, and nothing outside the unit was affected. Evidence is in `~/.local/share/argus/incidents/2026-12-16-oom-argus-scan-0d0ad117/`. OOM tests now carry an `oom` marker, are deselected by default and run once per qualification.
+
+Fixes:
+
+1. **Ingestion filesystem isolation.**
+   - The worker's only writable bind is its attempt's empty staging at `/out`.
+   - The parent and the worker hold shared locks; cleanup needs an exclusive lock.
+   - After proven cleanup, the parent copies the listed files while re-hashing them (size, SHA-256 and recomputed Git blob ID) through `O_NOFOLLOW|O_NONBLOCK` opens, then publishes the copy.
+   - The tests found a hang: a planted FIFO blocked a plain open. It was fixed with `O_NONBLOCK`.
+2. **Cleanup verification.**
+   - Units use an explicit `app.slice`.
+   - bwrap blocks on an fd-3 FIFO after its mounts. While it is held, systemd's `ControlGroup` and the kernel's `/proc/<MainPID>/cgroup` must both equal the expected path, and the held process must own the gate and a sandbox root.
+   - Unknown placement stops the exact unit and fails closed.
+   - `CleanupProof.proven` requires identification.
+3. **Execution identity.**
+   - `manifest.json` no longer carries `execution`; a document containing one is corrupt.
+   - `argus.execution.ResolvedExecution` holds the ingestion limits, ingestion runtime bounds and scanner limits, with digest domain `argus.execution-config.v1`.
+   - Both `seal_snapshot_isolated` and `run_semgrep` refuse a configuration that differs from its recorded digest or from the enforced runtime bounds. The configuration in `execution_digest` is therefore the one actually enforced.
+4. **Scanner input integrity.**
+   - The snapshot is re-verified against the trusted digest before launch.
+   - While the unit is held, the snapshot, artifact and rules are verified through the sandbox's own `/proc/<pid>/root` view, and the mount must be the verified inode.
+   - The snapshot is re-verified after the scan.
+
+Also:
+- **Syscall policy:** a systemd `SystemCallFilter` deny-list (EPERM), native architecture only, and bwrap `--disable-userns`.
+- **Retained units:** units are kept with `RemainAfterExit` until the parent reads `Result` and `MemoryPeak`.
+
+Evidence (local; `~/.local/share/argus/evidence/m1-phase1-*`):
+- **Final runs after the review fixes:**
+  - **Default suite:** 142 passed, 0 skipped and 2 deselected, in three consecutive runs.
+  - **OOM tests:** `-m oom`, rerun once because outcome classification changed, passed 2. It produced exactly 2 OOM kills, both `CONSTRAINT_MEMCG` inside `argus-*` units, and none elsewhere.
+  - **Cleanup:** zero `argus-*` units remained after every run.
+  - **Podman:** 13 containers and the image set were unchanged after the spike.
+- **OOM run:** `-m oom` once passed 2, each causing exactly one `CONSTRAINT_MEMCG` kill in its own unit.
+- **Isolation tests:**
+  - **Worker escape probe**, using the real spec: the snapshots root, sibling snapshot and sibling staging returned ENOENT; the source, the root and `/out/..` returned EROFS; a hardlink into `/out` returned EXDEV; only `/out` was writable. The sibling snapshot verified byte-for-byte afterwards.
+  - **Locking:** a sandboxed shared lock blocked host cleanup across the bind.
+  - **Tampered worker output:** a symlink, a FIFO, rewritten bytes and a forged manifest with a stale blob ID were all refused; the last was caught by blob-ID recomputation. An unlisted file was not copied. The correspondence of the snapshot to the commit's tree is still trusted to the worker. A worker that recomputes blob IDs, or drops or relabels files, is not detected (open limitation).
+  - **Syscalls:** `Seccomp: 2`; `ptrace`, `bpf`, `io_uring_setup`, `keyctl`, `perf_event_open`, `userfaultfd`, `init_module`, `reboot`, `swapon` and `clock_settime` returned EPERM; nested user namespaces returned ENOSPC; mount and network namespaces returned EPERM; no inherited fds.
+  - **Placement:** a forced unexpected slice failed closed with the unit removed.
+  - **Race simulations:** a rewrite between verification and mount, and a byte-identical replacement directory, were both refused.
+- **Normal peaks:** canary scan 37.2 MiB and synthetic 2 × 889 KB scan 189.9 MiB, both under the 1 GiB limit; isolated ingestion 13–16 MiB under 256 MiB.
+- **Static and local CI checks:** Ruff and mypy strict passed (22 files). `git diff --check` passed. Local CI exited 0 with 133 passed, 9 skipped and 2 deselected. The skips were the live Semgrep tests, because the artifact is not visible under the script's clean `HOME`.
+
+Runtime identity:
+- **M0 precedent:** the M0 dedicated account (`argus-sastbench`, Fedora) was launched by owner-typed `sudo systemd-run` and is not automatable product infrastructure.
+- **Plan:** `engine/README.md` now has exact preflight, provisioning, verification, qualification and rollback commands for a locked no-login `argus-runner` system account with linger, plus a root-owned read-only engine and artifact under `/opt/argus`. **Not run.**
+- **Alternative:** rootless Podman (`--rootfs`, `--user 65534`) ran a probe as subordinate host UID 165533 with seccomp mode 2 and no privileged change. It shares the operator's subordinate range with other rootless containers.
+
+Not established:
+- the dedicated account (owner provisioning pending)
+- separate store and workload UIDs
+- an allow-list seccomp profile
+- pinned host glibc
+- staging quota
+- hosted-CI containment
+- fenced digest persistence (M4)
+
+## M1 Phase 1: ingestion hardening, bounded runtime and offline Semgrep · 2026-12-16
+
+Owner decisions implemented: `content_digest` (consumer-visible content only), `manifest_digest` (provenance, content-shaping limits and content digest; the trusted retry digest) and a scan `execution_digest` that records `wall_seconds`; path bounds of 1,024 bytes and depth 64; the manifest stays engine-local. Exact inputs are in `engine/README.md`. Golden fixture: commit `0a5c2612…`, content `sha256:8ea52f25…`, manifest `sha256:493cf4e8…`. The previous single digest changed because the manifest format moved from v1 to v2.
+
+Ingestion hardening: lstat checks of Git control files and the whole object store (links, special files, promisor packs, alternates, grafts and partial-clone config rejected), Git 2.44 minimum, hash verification of commit and tree objects as well as blobs, a re-seal that requires the recorded digest, and `flock`-protected staging with scoped cleanup. A bounded host runtime runs one transient user systemd unit per attempt with bubblewrap inside. Ingestion runs in it with 256 MiB, 32 tasks, 1 CPU and 60 s plus a 5 s backstop. The source is read-only, the trusted parent re-verifies the output, and the isolated digests equal the in-process golden digests.
+
+Offline Semgrep runs the native `semgrep-core` 1.189.0, extracted from the reviewed wheel with 27 pinned file hashes, against the hashed M0 canary rule. The sandbox holds only the verified artifact, the host loader, libc and `uname`, a null trust anchor, the rules, the targets and the read-only snapshot. Limits are 1 GiB, 64 tasks, 1 CPU, 120 s and 128 MiB scratch.
+
+Spike findings now enforced:
+- The Python-CLI mode of the binary aborts without CA certificates, so it is never used.
+- Engine mode needs `uname` and a trust store, so those two are supplied as reviewed host pieces.
+- Prefilters hide parse failures, so they are disabled.
+- Exit 0 accompanies `PartialParsing`, so coverage compares submitted targets with `paths.scanned` and errors.
+- `# nosemgrep` results are reported with `is_ignored` and counted.
+
+Evidence (local, CachyOS, Python 3.14 environment): 128 engine tests passed in four consecutive full runs, with zero `argus-*` units left afterwards. These include:
+
+- **Sandbox probes:** UID 65534 through a single-ID userns map, `CapEff` 0, `NoNewPrivs` 1, only `lo`, a host-loopback listener that received nothing, and no `/home`, `/etc`, runtime-dir, bus or Docker/Podman socket paths. Writes to the root and to a read-only bind fail with EROFS, and scratch overflow fails with ENOSPC. Effective cgroup files read back the configured memory, swap, PID and CPU values, and fork failures are counted at the PID limit.
+- **Fault cases:** OOM, timeout, cancellation, exit 42, stdout overflow and a bounded stderr tail. An unrelated control unit survived every case.
+- **Real Semgrep:** a hit on the positive fixture and none on the negative control; parse error reported as incomplete; deterministic results and execution digest; and real timeout, OOM, cancellation and output-limit results.
+
+Two test defects were found and fixed:
+- The memory probe allocated untouched zero pages that the cgroup never charged.
+- Effective-limit capture could race process exit; it now retries until all kernel files are read.
+
+Ruff, mypy strict and `benchmarks/check-development.sh` (exit 0) passed. Under its clean environment the eight live Semgrep tests skipped visibly because the artifact lives under the real home directory.
+
+Not established:
+- hosted-CI containment (no bubblewrap there, so those tests skip)
+- a seccomp filter (Seccomp 0 observed)
+- pinned host glibc
+- guaranteed limit observation for very short runs
+- a snapshots-root filesystem quota
+- fenced digest persistence (M4)
+
+G07 has not passed; normalization, deduplication, coverage reporting, CLI and SARIF are Phase 2.
 
 ## M1 Phase 1 slice 1: immutable snapshot ingestion · 2026-12-16
 

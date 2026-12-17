@@ -18,6 +18,10 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+addopts = "-rs -m 'not oom'"
+markers = [
+    "oom: deliberately exhausts a unit's cgroup memory; run once per qualification with -m oom",
+]
 
 [tool.ruff]
 target-version = "py313"

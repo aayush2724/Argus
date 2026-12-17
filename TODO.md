@@ -1,6 +1,6 @@
 # Argus implementation checklist
 
-M0 is complete. M1 is IN PROGRESS: Phase 1 has started and is not complete. [Revision 5](PLAN.md#4-milestones-and-acceptance-gates) defines dependencies, costs and demo evidence. Record completed acceptance tests, artifacts and measured costs in [PROGRESS.md](PROGRESS.md).
+M0 is complete. M1 is IN PROGRESS: Phase 1 implementation is locally qualified and stopped at the privileged provisioning approval boundary; Phase 2 has not started. [Revision 5](PLAN.md#4-milestones-and-acceptance-gates) defines dependencies, costs and demo evidence. Record completed acceptance tests, artifacts and measured costs in [PROGRESS.md](PROGRESS.md).
 
 The [design package](docs/README.md) proposes findings R01–R15, gates G01–G14, requirements REQ-01–REQ-36 and tests T-01–T-36/C01–C18 as supporting analysis. The [D07 amendment](docs/ADR-004-execution-contracts.md#owner-approved-amendment-to-d07--2026-12-13) moves the bundled-analyzer smoke and its actual topology qualification to M6. The [closure decisions](docs/ADR-004-execution-contracts.md#owner-approved-m0-closure-decisions--2026-12-13) align G03 with the amended roadmap and move November feasibility to M8.
 
@@ -23,15 +23,42 @@ The [design package](docs/README.md) proposes findings R01–R15, gates G01–G1
 
 ## M1 · Deterministic scanner
 
-**P0 · M0 prerequisite met. IN PROGRESS: Phase 1 slice 1 (immutable snapshot ingestion) implemented; Phase 1 not complete.**
+**P0 · M0 prerequisite met. IN PROGRESS: Phase 1 implementation locally qualified; awaiting owner provisioning approval, then qualification as `argus-runner` and the Phase 1 learning checkpoint. G07 not passed.**
 
 First implementation plan and acceptance checks: [M1 deterministic scanner](docs/M1_IMPLEMENTATION_PLAN.md).
 
-- [x] Phase 1 slice 1: immutable Git snapshot ingestion with deterministic manifests, adversarial fixtures and retry verification (in-process; see open items below).
-- [ ] Phase 1: run ingestion inside the bounded isolated ingestion process and provide read-only snapshot mounts to consumers.
-- [ ] Phase 1: scoped cleanup of interrupted `.staging-*` exports.
-- [ ] Phase 1: pinned offline Semgrep execution through the qualified product boundary, with containment and scoped-cleanup qualification.
+- [x] Phase 1 slice 1: immutable Git snapshot ingestion with deterministic manifests, adversarial fixtures and retry verification.
+- [x] Phase 1: owner identity decisions (content vs manifest vs execution digests), object-store and Git-version hardening, trusted-digest retry, scoped staging cleanup.
+- [x] Phase 1: bounded host runtime (systemd user unit + bubblewrap), isolated ingestion and read-only snapshot mounts. Locally qualified; hosted CI skips live containment tests.
+- [x] Phase 1 security fixes:
+  - worker writes only its own staging, with copy-while-hashing publication (superseded 2026-12-17 by the object relay)
+  - positively identified gated start with fail-closed cleanup
+  - execution limits bound to a trusted configuration digest
+  - snapshot re-verified before launch, through the sandbox's mount view and after the scan
+  - seccomp deny-list and `--disable-userns`
+  - peak-memory reporting
+- [x] Phase 1: pinned offline Semgrep (native engine, hashed rules) with positive/negative fixtures, coverage, timeout, cancellation, OOM, output-limit and exact cleanup checks. Locally qualified.
+- [x] Phase 1 final hardening (2026-12-17):
+  - snapshot completeness proven by the parent from the approved commit's hash chain (object relay); the worker has no writable host path
+  - manifest format unchanged (v2)
+  - exact relay spool cap, tree-bytes bound on every path and disk admission check
+  - live qualification fail-closed with `ARGUS_REQUIRE_LIVE=1`
+- [x] OWNER decisions 2026-12-17: option C approved; untrusted repositories require VM-backed execution; host runtime restricted to trusted development fixtures; no equivalence with M0 claimed.
+- [x] Reviewed, checksum-pinned deployment (`engine/deploy/build-artifacts.sh`), venv recreated from the lock, exact-resource rollback; rehearsed unprivileged (165 passed from the deployed copy).
+- [x] Enforce the trusted-fixture restriction in code: root-owned allowlist of fixture commits and content digests (`argus/runtime/data/host-fixtures.json`), refused with `untrusted_requires_vm`; no caller flag.
+- [x] Implement option C in `run_bounded` (helper-staged user + mount namespace, `nsenter --setuid`, per-process host UID/GID check, fdinfo gate identification); identity mode recorded in the execution identity (`argus.execution-config.v2`).
+- [x] Offline, hash-checked wheel bundle built unprivileged; checksum-pinned bundle with a single `SHA256SUMS` pin; fail-closed `provision.sh` with ledger-based rollback; full unprivileged rehearsal.
+- [x] OWNER: provisioned, deployed, verified and qualified as `argus-runner` (184 live passed, 0 skipped; `oom` 2 passed). Account stays provisioned for Phase 2.
+- [ ] Phase 1 checkpoint commit (awaiting owner approval).
+- [ ] VM-backed path before any non-fixture source; source onboarding into the account (not designed).
+- [ ] Before any non-fixture source: VM-backed execution reusing the sealed base, a fresh overlay, pinned staging, the Q06 profile and the same pinned artifacts; check guest Git >= 2.44.
 - [ ] Phase 1 learning checkpoint and owner approval before Phase 2.
+- [ ] Design source onboarding for the dedicated account, which cannot read the operator's home.
+- [ ] Open Phase 1 limitations to review at the checkpoint:
+  - the seccomp policy is a deny-list, not an allow-list
+  - host glibc and `uname` are recorded but not pinned
+  - disk admission is advisory (races, no reservation across concurrent ingestions); store size and retention have no quota
+  - `seal_snapshot` (in-process) must stay unwired from untrusted sources
 - [ ] Phase 2: normalized finding IDs and deduplication.
 - [ ] Add scan CLI, basic reports, SARIF round-trip and recorded product filters.
 - [ ] Test redaction and report scanner scope and omissions.

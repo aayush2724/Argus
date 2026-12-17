@@ -14,11 +14,17 @@ class SnapshotErrorCode(StrEnum):
     LIMIT_EXCEEDED = "limit_exceeded"
     SOURCE_INTEGRITY = "source_integrity"
     GIT_FAILURE = "git_failure"
+    GIT_UNSUPPORTED = "git_unsupported"
     UNSAFE_OUTPUT_ROOT = "unsafe_output_root"
     OUTPUT_FAILURE = "output_failure"
     SNAPSHOT_CONFLICT = "snapshot_conflict"
     SNAPSHOT_MISSING = "snapshot_missing"
     SNAPSHOT_CORRUPT = "snapshot_corrupt"
+    SANDBOX_UNAVAILABLE = "sandbox_unavailable"
+    ISOLATION_FAILURE = "isolation_failure"
+    EXECUTION_CONFIG_INVALID = "execution_config_invalid"
+    UNTRUSTED_REQUIRES_VM = "untrusted_requires_vm"
+    CANCELLED = "cancelled"
 
 
 class SnapshotError(Exception):

@@ -21,7 +21,7 @@ For a beginner, read [requirements and use cases](REQUIREMENTS.md), then [system
 | Assumption | Provisional value or operating condition needing measurement | Explicitly labeled capacity/defaults and local-first trust assumptions |
 | Open | A choice or feasibility result not established | Decision register below; no implicit fallback is authorized |
 
-The API health/page, worker check and engine status command exist. No durable worker, scanner, provider adapter, database migration or accuracy study is implemented. Live SFTP staging, base sealing, BusyBox isolation, runtime ownership probes, Q06 product isolation, inert Q07 rehearsal and the inert compatibility smoke passed; the original bundled-analyzer topology remains deferred to M6. Hosted CI passed. November generator feasibility is deferred to M8, and application stale-write integration belongs to M4. The M1 plan is ready for review and implementation awaits approval. See PROGRESS for environment-specific evidence.
+The API health/page, worker check and engine status command exist. No durable worker, scanner, provider adapter, database migration or accuracy study is implemented. Live SFTP staging, base sealing, BusyBox isolation, runtime ownership probes, Q06 product isolation, inert Q07 rehearsal and the inert compatibility smoke passed; the original bundled-analyzer topology remains deferred to M6. Hosted CI passed. November generator feasibility is deferred to M8, and application stale-write integration belongs to M4. M1 Phase 1 (snapshot ingestion, bounded host runtime, pinned offline Semgrep) is implemented and locally qualified. It is stopped at the owner's privileged provisioning and runtime-isolation decisions. See PROGRESS for environment-specific evidence.
 
 ## One owner per topic
 

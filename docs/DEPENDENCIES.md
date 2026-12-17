@@ -33,6 +33,34 @@ On 2026-12-13, PyPI upstream links, wheel tags and downloaded SHA-256 hashes mat
 
 The pinned Tree-sitter 0.27.0 binding and Python 0.25.0, JavaScript 0.25.0 and TypeScript 0.23.2 grammar wheels passed inert Python, JavaScript, TypeScript and TSX parse checks on CPython 3.13.18. The Semgrep 1.189.0 CPython 3.13.18 wheel also passed a sanitized offline local canary with the generator's Python include glob. This is runtime-input smoke evidence only; it does not qualify the M1 execution sandbox or full generator.
 
+### M1 scanner artifact and host product runtime (Phase 1)
+
+No Python dependency was added and both lockfiles are unchanged. The engine extracts only Semgrep's native `semgrep-core` and its 26 bundled shared libraries from the reviewed wheel above (SHA-256 `9e811f0c…`). The 27 per-file hashes are pinned in `engine/argus/scanner/artifact.py`, and `semgrep-core` matches the binary that passed the M0 offline canary (`08a09733…`). Semgrep's Python CLI and its dependency set, including the `mcp` and `wcmatch` metadata conflict above, are never installed or executed. The installed artifact lives outside Git, by default `~/.local/share/argus/scanner/semgrep-1.189.0`.
+
+The scanner rule profile is the M0 canary rule, copied byte-for-byte to `engine/argus/scanner/data/argus-m0-canary.rules.json` (SHA-256 `10e785b8…`). `semgrep-core` refuses to start without a CA trust store, so the engine ships a self-signed null trust anchor whose private key was destroyed at generation (`null-trust-anchor.crt`, SHA-256 `e16d5c11…`). It can validate no TLS peer, and the sandbox has no network.
+
+The host product runtime uses distribution-signed OS components, not lockfile packages. Each has a qualified minimum:
+
+| Component | Qualified on CachyOS | Role |
+|---|---|---|
+| bubblewrap | 0.13.1 (signed package) | Namespaces, empty read-only root, declared binds, bounded `/tmp`, capability drop |
+| systemd user manager | 262.2 | Transient unit per attempt: cgroup memory/swap/tasks/CPU/runtime, whole-group kill, exact cleanup |
+| Git | 2.56.1 (minimum 2.44 enforced) | Object-reading plumbing for ingestion |
+| glibc loader, libc, `uname` | glibc 2.44 | Bound read-only into the scanner sandbox; hashes recorded in the scan execution digest, not pinned |
+
+M0 qualified rootless Podman for PostgreSQL on this host and Docker inside the benchmark VM (Q06). The scanner uses bubblewrap under a transient systemd user unit instead, for four reasons:
+
+- **No daemon:** there is no daemon or runtime socket to protect, consistent with SC12.
+- **Single cgroup:** every descendant stays in one unit cgroup, so whole-group kill and exact cleanup are direct.
+- **No image:** no container image or second glibc distribution has to be acquired and reviewed.
+- **Minimal sandbox:** the sandbox contains only the verified artifact, three host runtime files, the anchor, the rules, the target list and the read-only snapshot.
+
+This mechanism is qualified locally by `engine/tests/test_sandbox.py`, `test_isolated_ingestion.py` and `test_semgrep.py`. Hosted CI has no bubblewrap and skips those tests.
+
+The syscall policy uses systemd's own `SystemCallFilter=` deny-list groups and bwrap's `--disable-userns`, with no new package. The deny-list groups are `@clock @cpu-emulation @debug @keyring @module @obsolete @raw-io @reboot @swap`, plus `bpf`, `userfaultfd` and `io_uring_*`. Workloads observed `Seccomp: 2`, and nested user namespaces were refused with ENOSPC.
+
+The dedicated runtime account in `engine/README.md` needs only shadow-utils, systemd, GNU tar and coreutils already on the host; no rsync. Option C (implemented) uses the installed util-linux `unshare`/`nsenter`, which `sandbox_available` now requires. The deployment venv is installed offline by root from `wheels.tar`: the exact wheels `uv.lock` pins (runtime and dev group, since on-host qualification runs pytest), downloaded by `engine/deploy/fetch_wheels.py` (standard library only) as the operator and checked against the lock's SHA-256, then installed with `uv pip sync --offline --no-index --require-hashes --no-build`. No new dependency is introduced. Snapshot ingestion's object relay (`argus.snapshot.relay`) uses only the standard library. A rootless Podman probe (6.2.1 with crun, already qualified in M0 for PostgreSQL) ran as a subordinate host UID with no image and left no container or image behind. It is recorded as an alternative only, not a dependency.
+
 ## Development readiness
 
 Run the [Node-free development check](../benchmarks/check-development.sh) from the repository root against reviewed isolated uv environments. It verifies the API and worker, then checks the engine independently. The hash-pinned [manual local CI entry point](../benchmarks/run-ci.sh) passed on CachyOS: six API tests, 16 subtests, worker/engine entry points, Ruff, mypy, canonical JSON tests, Pydantic fixture validation and all five shared contract tests. The manual workflow passed in [GitHub Actions run 49089355915](https://github.com/aayush2724/Argus/actions/runs/49089355915) on `fec075a57b8ae73931516b80da41e67a8b5e387b`. External policy was outside the CI verification.

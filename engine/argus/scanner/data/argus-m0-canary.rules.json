@@ -1,0 +1,11 @@
+{
+  "rules": [
+    {
+      "id": "argus-m0-inert-canary",
+      "languages": ["python"],
+      "message": "Synthetic Argus scanner canary",
+      "severity": "INFO",
+      "pattern": "argus_scan_canary()"
+    }
+  ]
+}

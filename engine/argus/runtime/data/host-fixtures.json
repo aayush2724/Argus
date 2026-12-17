@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "decision": "Owner decision 2026-12-17: the restricted host runtime may run trusted development fixtures only; untrusted repositories require VM-backed execution. Entries are content identities of reviewed, deterministic fixtures built by engine/tests (fixed author, committer and dates); argus.runtime.fixtures documents the checks.",
+  "ingestion_commits": {
+    "0a5c2612724069fd30c97ab3cc964320f5362797": "inert snapshot fixture (tests/gitfixture.make_inert_repo, SHA-1)",
+    "310254e5aa905c6fde7ccb75d61c8aab2e5d1ec5": "inert fixture plus a crafted symlink tree (rejection case; tests/host_fixtures.symlink_rejection_commit)"
+  },
+  "scan_contents": {
+    "sha256:007376329a8cc6a88f0f1d9eb119141855de86911fb8d0399e55ba40100d0b91": "semgrep canary (positive and negative control)",
+    "sha256:02adabddd3f72e30d67043b2a0094133f8511302eca5752855bdd87e439d2871": "semgrep parse error",
+    "sha256:2ce686148ab7cd54819a450eec1a97a030cc14de9c5694e689c80f053b44b6f5": "semgrep repository suppression",
+    "sha256:d5e3c9a850e96b277227cbd399efb4444a65948fbd39d782aece594bfa9339e3": "semgrep large input (timeout, memory, cancellation)"
+  }
+}

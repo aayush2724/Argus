@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "decision": "Option C, owner-approved 2026-12-17: workloads of the dedicated runtime account run as one host UID/GID from that account's own subordinate range, never as the account itself.",
+  "account": "argus-runner",
+  "subordinate_start": 165536,
+  "subordinate_count": 65536,
+  "workload_offset": 65534
+}

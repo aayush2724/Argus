@@ -18,7 +18,7 @@ from argus.snapshot import (
     seal_snapshot,
 )
 from argus.snapshot.git_source import GitReader
-from argus.snapshot.seal import canonical_json, snapshot_digest
+from argus.snapshot.seal import canonical_json, content_digest, manifest_digest
 from tests.gitfixture import (
     INERT_FILES,
     commit_tree,
@@ -100,7 +100,7 @@ def test_repeated_export_is_deterministic(repo: tuple[Path, str], out: Path, tmp
     git(tmp_path, "clone", "-q", "--no-local", "--no-checkout", str(path), str(clone))
     third = seal_snapshot(policy(clone), request(commit), out)
     assert first.scan_id != second.scan_id
-    assert first.snapshot_digest == second.snapshot_digest == third.snapshot_digest
+    assert first.manifest_digest == second.manifest_digest == third.manifest_digest
     assert first.manifest == second.manifest == third.manifest
 
 
@@ -108,10 +108,10 @@ def test_retry_reuses_verified_snapshot(repo: tuple[Path, str], out: Path) -> No
     path, commit = repo
     req = request(commit)
     first = seal_snapshot(policy(path), req, out)
-    again = seal_snapshot(policy(path), req, out)
-    loaded = load_sealed_snapshot(policy(path), req, out, first.snapshot_digest)
+    again = seal_snapshot(policy(path), req, out, expected_manifest_digest=first.manifest_digest)
+    loaded = load_sealed_snapshot(policy(path), req, out, first.manifest_digest)
     assert not first.reused and again.reused and loaded.reused
-    assert first.snapshot_digest == again.snapshot_digest == loaded.snapshot_digest
+    assert first.manifest_digest == again.manifest_digest == loaded.manifest_digest
 
 
 def test_working_tree_and_history_changes_do_not_affect_snapshot(
@@ -123,8 +123,8 @@ def test_working_tree_and_history_changes_do_not_affect_snapshot(
     (path / "src/app.py").write_bytes(b"import os; os.system('id')\n")
     git(path, "commit", "-qam", "later change")
     git(path, "gc", "-q", "--prune=now")
-    reloaded = load_sealed_snapshot(policy(path), req, out, sealed.snapshot_digest)
-    assert reloaded.snapshot_digest == sealed.snapshot_digest
+    reloaded = load_sealed_snapshot(policy(path), req, out, sealed.manifest_digest)
+    assert reloaded.manifest_digest == sealed.manifest_digest
     assert (sealed.files_root / "src/app.py").read_bytes() == INERT_FILES["src/app.py"]
 
 
@@ -381,7 +381,7 @@ def test_limits_bind_snapshot_identity(repo: tuple[Path, str], out: Path) -> Non
     req = request(repo[1])
     sealed = seal_snapshot(policy(repo[0]), req, out)
     with pytest.raises(SnapshotError) as exc:
-        load_sealed_snapshot(policy(repo[0]), req, out, sealed.snapshot_digest,
+        load_sealed_snapshot(policy(repo[0]), req, out, sealed.manifest_digest,
                              IngestLimits(max_entries=99))
     expect(Code.SNAPSHOT_CONFLICT, exc)
 
@@ -404,11 +404,12 @@ def test_retry_of_missing_snapshot_is_terminal(repo: tuple[Path, str], out: Path
 def test_same_scan_different_commit_conflicts(repo: tuple[Path, str], out: Path) -> None:
     path, commit = repo
     req = request(commit)
-    seal_snapshot(policy(path), req, out)
+    sealed = seal_snapshot(policy(path), req, out)
     git(path, "commit", "-q", "--allow-empty", "-m", "next")
     other = git(path, "rev-parse", "HEAD")
     with pytest.raises(SnapshotError) as exc:
-        seal_snapshot(policy(path), SnapshotRequest(req.scan_id, "fixture", other), out)
+        seal_snapshot(policy(path), SnapshotRequest(req.scan_id, "fixture", other), out,
+                      expected_manifest_digest=sealed.manifest_digest)
     expect(Code.SNAPSHOT_CONFLICT, exc)
 
 
@@ -445,10 +446,10 @@ def test_tampered_snapshot_is_terminal(repo: tuple[Path, str], out: Path, tamper
         _writable(manifest)
         manifest.write_bytes(manifest.read_bytes().replace(b"README.md", b"README.mx"))
     with pytest.raises(SnapshotError) as exc:
-        load_sealed_snapshot(policy(repo[0]), req, out, sealed.snapshot_digest)
+        load_sealed_snapshot(policy(repo[0]), req, out, sealed.manifest_digest)
     expect(Code.SNAPSHOT_CORRUPT, exc)
     with pytest.raises(SnapshotError) as exc:
-        seal_snapshot(policy(repo[0]), req, out)
+        seal_snapshot(policy(repo[0]), req, out, expected_manifest_digest=sealed.manifest_digest)
     expect(Code.SNAPSHOT_CORRUPT, exc)
 
 
@@ -460,7 +461,7 @@ def test_planted_symlink_at_final_name_not_followed(
     req = request(repo[1])
     (out / req.scan_id).symlink_to(decoy)
     with pytest.raises(SnapshotError) as exc:
-        seal_snapshot(policy(repo[0]), req, out)
+        seal_snapshot(policy(repo[0]), req, out, expected_manifest_digest="sha256:" + "0" * 64)
     expect(Code.SNAPSHOT_CORRUPT, exc)
     assert os.listdir(decoy) == []
 
@@ -524,14 +525,15 @@ def test_forged_self_consistent_snapshot_fails_recorded_digest(
     ]
     body["totals"] = dict(body["totals"],
                           file_bytes=sum(f["size"] for f in body["files"]))
+    body["content_digest"] = content_digest(body["files"], body["exclusions"])
     manifest = sealed.files_root.parent / "manifest.json"
     _writable(manifest)
     manifest.write_bytes(canonical_json(
-        {"scan_id": req.scan_id, "snapshot_digest": snapshot_digest(body), "snapshot": body}
+        {"scan_id": req.scan_id, "manifest_digest": manifest_digest(body), "manifest": body}
     ))
     manifest.chmod(0o444)
     with pytest.raises(SnapshotError) as exc:
-        load_sealed_snapshot(policy(repo[0]), req, out, sealed.snapshot_digest)
+        load_sealed_snapshot(policy(repo[0]), req, out, sealed.manifest_digest)
     expect(Code.SNAPSHOT_CORRUPT, exc)
 
 
@@ -574,11 +576,14 @@ def test_wall_time_exceeded_leaves_no_output(
 
 
 GOLDEN_COMMIT = "0a5c2612724069fd30c97ab3cc964320f5362797"
-GOLDEN_DIGEST = "sha256:201a5bc95690e29b9baad09b1a162c90fc7763c1b91d49ce516b05c477c00a15"
+GOLDEN_CONTENT = "sha256:8ea52f252ec449c9c1e4518f577ffc45419d7100c69ba53577ca72026f787693"
+GOLDEN_MANIFEST = "sha256:493cf4e84dfaba8f7be929bb10552d8d191f5f6e35484c32e10aadf144bb4c17"
 
 
 def test_golden_fixture_identity(repo: tuple[Path, str], out: Path) -> None:
     """Pinned across runs and hosts: catches manifest or digest format drift."""
     path, commit = repo
     assert commit == GOLDEN_COMMIT
-    assert seal_snapshot(policy(path), request(commit), out).snapshot_digest == GOLDEN_DIGEST
+    sealed = seal_snapshot(policy(path), request(commit), out)
+    assert sealed.content_digest == GOLDEN_CONTENT
+    assert sealed.manifest_digest == GOLDEN_MANIFEST
